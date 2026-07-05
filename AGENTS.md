@@ -84,7 +84,7 @@ You must build, test, and verify this application incrementally. Do not write al
 
 ### Phase 4: Frontend Component Integration
 1. Build the mobile-first layouts using Tailwind CSS.
-2. Ensure the layout implements the distinct views: The Global Header, the live Viewport camera wrapper (with file-upload fallback + graceful `getUserMedia` denial handling), the Results Panel sheet modal, and the 3-column Library Grid view with locked/greyed-out indicators (only rendered for insect category in MVP — see ROADMAP.md).
+2. Ensure the layout implements the distinct views: The Global Header, the live Viewport camera wrapper (with file-upload fallback + graceful `getUserMedia` denial handling), the Results Panel sheet modal, and the 3-column Library Grid view. **MVP renders simple portrait + name cards only — no stage/form lock sub-slots for any category (see ROADMAP.md §1).**
 3. Test layout scaling down to standard mobile sizes (390x844 viewport).
 
 ### Phase 5: PWA Activation & Production Build

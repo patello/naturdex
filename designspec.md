@@ -5,14 +5,14 @@ This document serves as a complete technical specification and blueprint for an 
 ## 0. MVP Scope & Non-Goals
 
 **In scope for MVP:**
-- 8 categories selectable; full field guide-style stage/form lock-slot UI only for category `I` (insects).
+- 8 categories selectable; simple portrait + name cards only (no stage/form lock-slot UI for any category — see ROADMAP.md).
 - Camera observation via `getUserMedia` with file-upload fallback.
-- One discovery per `species_id + stage_name + form_name` (deduped via UNIQUE index).
+- One discovery per `species_id` (deduped via UNIQUE index).
 - Offline library browsing via service worker.
 - Env-driven LLM provider (OpenAI-compatible). Default: Gemini 2.0 Flash.
 
 **Explicitly out of scope (tracked in `ROADMAP.md`):**
-- Per-kingdom stage/form taxonomies (Nymf, Ung, Kull, etc. for non-insect categories).
+- All stage/form taxonomies for ALL categories (including insects). The Zod schema, DB columns, and lock-slot UI are stubbed/empty in MVP.
 - AI-rendered stylized species portraits (`stylized_image_path` stays NULL in MVP).
 - Data export / backup / multi-device sync.
 - GPS map view of past discoveries.
@@ -158,14 +158,16 @@ export const SpeciesExtractionSchema = z.object({
   history: z.string().describe("Etymology of names, Swedish folklore, mythological associations, or evolutionary history. (Swedish, max 3 sentences)."),
   funFact: z.string().describe("An ultra-specific, interesting evolutionary mechanism, behavior, or pop-culture fact about this species. (Swedish, max 2 sentences)."),
   
-  // Biological Variation Extractor (nullable for non-insect categories in MVP — see ROADMAP.md)
-  detectedStage: z.enum(['Ägg', 'Larv', 'Puppa', 'Fullvuxen']).nullable().describe("The lifecycle stage observed. Set to null when the category has no applicable stage (birds, mammals, fish, etc.)."),
-  detectedForm: z.enum(['Hane', 'Hona', 'Arbetare', 'Drottning', 'Normal']).nullable().describe("Biological sex, morph, or caste visible. Default to 'Normal' if dimorphism is unclear. Null only if even 'Normal' is uncertain."),
-  
-  // Array of all potential stages/forms this species can have (for empty slot completion UI).
-  // These are persisted into species_stages / species_forms on first encounter (see §3.1).
-  allPossibleStages: z.array(z.string()).describe("List of life stages this species experiences (e.g. ['Larv', 'Puppa', 'Fullvuxen']). Empty array when not applicable to this category."),
-  allPossibleForms: z.array(z.string()).describe("List of biological variations possible for this species (e.g. ['Hane', 'Hona']). At least ['Normal'] for any species.")
+  // MVP NOTE: stage/form detection is disabled in MVP — see ROADMAP.md §1.
+  // The fields below are kept in the schema so future prompts can opt back in
+  // without a breaking change to the LLM contract, but the MVP system prompt
+  // instructs the model to always return null / ["Normal"] / [] here, and the
+  // backend ignores whatever it returns.
+  detectedStage: z.enum(['Ägg', 'Larv', 'Puppa', 'Fullvuxen']).nullable().describe("ALWAYS null in MVP."),
+  detectedForm: z.enum(['Hane', 'Hona', 'Arbetare', 'Drottning', 'Normal']).nullable().describe("ALWAYS 'Normal' in MVP."),
+
+  allPossibleStages: z.array(z.string()).describe("ALWAYS [] in MVP."),
+  allPossibleForms: z.array(z.string()).describe("ALWAYS ['Normal'] in MVP.")
 });
 ```
 
@@ -263,7 +265,7 @@ The design must fit mobile phone dimensions perfectly, omitting traditional brow
     
     - Each card features a round portrait of the species, its designated ID tag (e.g. `I-001`), and its common name.
         
-    - **Grayed-out/Locked Slots:** Visual indicators showing undiscovered forms/stages. For example, if the user has unlocked _Nässelfjäril (Fullvuxen)_, display small sub-circles for _(Ägg)_, _(Larv)_, and _(Puppa)_ greyed-out with a padlock icon to encourage completion. **MVP scope:** lock sub-slots only render for category `I` (insects). Non-insect categories render a simple portrait + name card with no stage/form sub-slots (see §0).
+    - **Grayed-out/Locked Slots:** Visual indicators showing undiscovered forms/stages. For example, if the user has unlocked _Nässelfjäril (Fullvuxen)_, display small sub-circles for _(Ägg)_, _(Larv)_, and _(Puppa)_ greyed-out with a padlock icon to encourage completion. **DISABLED in MVP** — no lock sub-slots rendered for any category. See ROADMAP.md §1 for re-enablement plan.
         
 
 ## 5. PWA Configuration Requirements
