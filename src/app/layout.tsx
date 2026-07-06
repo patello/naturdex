@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/Header";
 import { BottomNav } from "@/components/BottomNav";
+import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import { db } from "@/lib/db";
 
 const geistSans = Geist({
@@ -57,6 +58,7 @@ export default function RootLayout({
         <Header collectionCount={collectionCount} />
         <main className="flex flex-1 flex-col">{children}</main>
         <BottomNav />
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );

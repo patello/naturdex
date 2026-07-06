@@ -1,0 +1,20 @@
+[Unit]
+Description=NaturDex — Next.js production server
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/root/naturdex
+EnvironmentFile=/root/naturdex/.env.local
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm run start
+Restart=on-failure
+RestartSec=5
+
+# Logs go to journald (view with `journalctl -u naturdex -f`)
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
