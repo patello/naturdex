@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { SpeciesCard, type SpeciesCardData } from "./SpeciesCard";
+import { DetailSheet } from "./DetailSheet";
 import type { SpeciesCategory } from "@/lib/species/lookup";
 
 const CATEGORIES: { code: SpeciesCategory | "ALL"; label: string }[] = [
@@ -17,8 +19,10 @@ const CATEGORIES: { code: SpeciesCategory | "ALL"; label: string }[] = [
 ];
 
 export function CollectionView({ discoveries }: { discoveries: SpeciesCardData[] }) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<SpeciesCategory | "ALL">("ALL");
+  const [selectedDiscovery, setSelectedDiscovery] = useState<SpeciesCardData | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -31,6 +35,11 @@ export function CollectionView({ discoveries }: { discoveries: SpeciesCardData[]
       );
     });
   }, [discoveries, query, filter]);
+
+  function handleDeleteSuccess() {
+    setSelectedDiscovery(null);
+    router.refresh();
+  }
 
   return (
     <div className="mx-auto w-full max-w-md px-3 pb-4 pt-3">
@@ -64,9 +73,21 @@ export function CollectionView({ discoveries }: { discoveries: SpeciesCardData[]
       ) : (
         <div className="mt-4 grid grid-cols-3 gap-2">
           {filtered.map((d) => (
-            <SpeciesCard key={d.discoveryId} data={d} />
+            <SpeciesCard
+              key={d.discoveryId}
+              data={d}
+              onClick={() => setSelectedDiscovery(d)}
+            />
           ))}
         </div>
+      )}
+
+      {selectedDiscovery && (
+        <DetailSheet
+          discovery={selectedDiscovery}
+          onClose={() => setSelectedDiscovery(null)}
+          onDeleteSuccess={handleDeleteSuccess}
+        />
       )}
     </div>
   );

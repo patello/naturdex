@@ -16,6 +16,10 @@ interface DiscoveryRow {
   category: SpeciesCategory;
   rarity_tier: string;
   tags: string | null;
+  description: string;
+  distribution: string | null;
+  history: string | null;
+  fun_fact: string;
 }
 
 export default function CollectionPage() {
@@ -23,7 +27,8 @@ export default function CollectionPage() {
     .prepare(
       `SELECT d.id, d.observed_image_path, d.observed_at,
               s.id AS species_id, s.name, s.scientific_name,
-              s.category, s.rarity_tier, s.tags
+              s.category, s.rarity_tier, s.tags,
+              s.description, s.distribution, s.history, s.fun_fact
          FROM discoveries d
          JOIN species s ON d.species_id = s.id
          ORDER BY d.observed_at DESC`,
@@ -40,6 +45,10 @@ export default function CollectionPage() {
     imageUrl: r.observed_image_path,
     observedAt: r.observed_at,
     tags: r.tags ? (JSON.parse(r.tags) as string[]) : null,
+    description: r.description,
+    distribution: r.distribution,
+    history: r.history,
+    funFact: r.fun_fact,
   }));
 
   return <CollectionView discoveries={discoveries} />;

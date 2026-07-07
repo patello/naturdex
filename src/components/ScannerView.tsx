@@ -28,7 +28,7 @@ export interface IdentificationResult {
   image: { url: string; mimeType: string; size: number };
 }
 
-type Status = "idle" | "requesting-camera" | "live" | "processing" | "results";
+type Status = "idle" | "processing" | "results";
 
 export function ScannerView() {
   const router = useRouter();
@@ -60,10 +60,12 @@ export function ScannerView() {
         method: "POST",
         body: fd,
       });
-      const data = (await res.json()) as IdentificationResult | { error: string };
+      const data = (await res.json()) as
+        | IdentificationResult
+        | { error: string };
       if (!res.ok || "error" in data) {
         setError("error" in data ? data.error : `HTTP ${res.status}`);
-        setStatus("live");
+        setStatus("idle");
         return;
       }
       setResult(data);
@@ -71,7 +73,7 @@ export function ScannerView() {
       setStatus("results");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Nätverksfel");
-      setStatus("live");
+      setStatus("idle");
     }
   }
 
@@ -87,33 +89,31 @@ export function ScannerView() {
       }
     }
     setResult(null);
-    setStatus("live");
+    setStatus("idle");
   }
 
   function handleSave() {
     router.push("/");
   }
 
-  if (status === "processing") {
-    return (
-      <ProcessingOverlay progress={progress} model={undefined} />
-    );
-  }
-
   return (
     <div className="relative flex flex-1 flex-col">
-      <ScannerCamera
-        onObservation={handleSubmit}
-        onError={setError}
-        onStatusChange={setStatus}
-      />
+      <ScannerCamera onObservation={handleSubmit} onError={setError} />
+
       {error && (
-        <div className="absolute inset-x-0 top-2 mx-auto max-w-md px-4">
+        <div className="pointer-events-none absolute inset-x-0 top-2 z-10 mx-auto max-w-md px-4">
           <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
             {error}
           </div>
         </div>
       )}
+
+      {status === "processing" && (
+        <div className="absolute inset-0 z-30 flex flex-1 flex-col items-center justify-center gap-6 bg-obsidian/95 p-6 text-center backdrop-blur-sm">
+          <ProcessingSpinner progress={progress} />
+        </div>
+      )}
+
       {status === "results" && result && (
         <ResultsSheet
           result={result}
@@ -125,15 +125,9 @@ export function ScannerView() {
   );
 }
 
-function ProcessingOverlay({
-  progress,
-  model,
-}: {
-  progress: number;
-  model?: string;
-}) {
+function ProcessingSpinner({ progress }: { progress: number }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-6 text-center">
+    <>
       <div className="relative size-20">
         <svg viewBox="0 0 80 80" className="size-full -rotate-90">
           <circle
@@ -164,11 +158,9 @@ function ProcessingOverlay({
       </div>
       <div className="space-y-1 font-mono text-xs">
         <p className="text-neon">[*] ANALYSERAR ART I FOTO…</p>
-        <p className="text-slate-500">
-          [*] Kör {model ?? "LLM"}…
-        </p>
+        <p className="text-slate-500">[*] Kör LLM…</p>
         <p className="text-slate-500">[*] Mappar biologiska data…</p>
       </div>
-    </div>
+    </>
   );
 }

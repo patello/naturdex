@@ -56,7 +56,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const extraction = await identifySpeciesFromImage(buffer, uploaded.mimeType);
+    const extraction = await identifySpeciesFromImage(uploaded.optimizedBuffer, uploaded.mimeType);
     const lookup = resolveSpeciesId(
       extraction.scientificName,
       extraction.category,

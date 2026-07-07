@@ -48,3 +48,8 @@ next-env.d.ts
 naturdex.db
 /public/uploads/
 !/.env.example
+
+# workspace configuration
+/AGENTS.md
+/CLAUDE.md
+/designspec.md

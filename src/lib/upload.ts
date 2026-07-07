@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import sharp from "sharp";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_MIME = new Set([
@@ -9,12 +10,7 @@ const ALLOWED_MIME = new Set([
   "image/webp",
   "image/gif",
 ]);
-const MIME_TO_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-};
+
 
 export interface UploadedImage {
   /** Absolute filesystem path where the file was saved. */
@@ -23,6 +19,7 @@ export interface UploadedImage {
   publicUrl: string;
   mimeType: string;
   size: number;
+  optimizedBuffer: Buffer;
 }
 
 export function validateImage(mimeType: string, size: number): void {
@@ -48,17 +45,29 @@ export async function saveUploadedImage(
 
   await fs.mkdir(uploadDir, { recursive: true });
 
-  const ext = MIME_TO_EXT[mimeType] ?? "bin";
-  const filename = `${crypto.randomUUID()}.${ext}`;
+  // Optimize and scale the image to max 800px on the longest edge, WebP format
+  const optimizedBuffer = await sharp(buffer)
+    .rotate()
+    .resize({
+      width: 800,
+      height: 800,
+      fit: "inside",
+      withoutEnlargement: true,
+    })
+    .webp({ quality: 80 })
+    .toBuffer();
+
+  const filename = `${crypto.randomUUID()}.webp`;
   const absPath = path.join(uploadDir, filename);
 
-  await fs.writeFile(absPath, buffer);
+  await fs.writeFile(absPath, optimizedBuffer);
 
   return {
     absPath,
     publicUrl: derivePublicUrl(absPath),
-    mimeType,
-    size: buffer.byteLength,
+    mimeType: "image/webp",
+    size: optimizedBuffer.byteLength,
+    optimizedBuffer,
   };
 }
 

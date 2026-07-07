@@ -5,16 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 interface ScannerCameraProps {
   onObservation: (blob: Blob) => void;
   onError: (msg: string | null) => void;
-  onStatusChange: (
-    s: "idle" | "requesting-camera" | "live" | "processing" | "results",
-  ) => void;
 }
 
-export function ScannerCamera({
-  onObservation,
-  onError,
-  onStatusChange,
-}: ScannerCameraProps) {
+export function ScannerCamera({ onObservation, onError }: ScannerCameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -26,7 +19,6 @@ export function ScannerCamera({
     let cancelled = false;
 
     async function startCamera() {
-      onStatusChange("requesting-camera");
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "environment" },
@@ -42,11 +34,9 @@ export function ScannerCamera({
           await videoRef.current.play().catch(() => {});
         }
         setCameraState("live");
-        onStatusChange("live");
       } catch (err) {
         if (cancelled) return;
         setCameraState("denied");
-        onStatusChange("idle");
         onError(
           err instanceof Error && err.name === "NotAllowedError"
             ? "Kamera nekad. Använd filknappen för att ladda upp ett foto istället."
@@ -64,8 +54,7 @@ export function ScannerCamera({
         streamRef.current = null;
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [onError]);
 
   const observation = useCallback(() => {
     const video = videoRef.current;
@@ -94,7 +83,7 @@ export function ScannerCamera({
           ref={videoRef}
           playsInline
           muted
-          className={`size-full object-cover ${cameraState === "live" ? "opacity-100" : "opacity-0"}`}
+          className={`size-full object-cover transition-opacity duration-300 ${cameraState === "live" ? "opacity-100" : "opacity-0"}`}
         />
 
         {cameraState === "starting" && (
