@@ -58,15 +58,7 @@ export function SpeciesCard({
           <span className="absolute left-2 top-2 rounded-full bg-slate-50 px-1.5 py-0.5 text-[9px] font-bold text-slate-400">
             {index}
           </span>
-          <div
-            className={`my-3 flex size-14 items-center justify-center overflow-hidden rounded-full text-3xl ${
-              data.stylizedImageUrl
-                ? `${meta.color} bg-gradient-to-b`
-                : portrait
-                  ? "bg-slate-100"
-                  : "bg-slate-50"
-            }`}
-          >
+          <div className="my-3 flex size-14 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-3xl">
             {portrait ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img

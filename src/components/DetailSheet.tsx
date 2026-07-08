@@ -99,11 +99,7 @@ export function DetailSheet({ discovery, onClose, onDeleteSuccess }: DetailSheet
       ) : (
         <div className="flex-1 space-y-5 bg-slate-50 p-6">
           {portrait && (
-            <div
-              className={`overflow-hidden rounded-2xl border border-slate-100 shadow-sm ${
-                discovery.stylizedImageUrl ? meta.color : "bg-slate-100"
-              }`}
-            >
+            <div className="overflow-hidden rounded-2xl border border-slate-100 bg-slate-100 shadow-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={portrait}

@@ -7,14 +7,14 @@ export interface CategoryMeta {
 }
 
 export const CATEGORY_META: Record<SpeciesCategory, CategoryMeta> = {
-  I: { label: "Insekter", emoji: "🪲", color: "bg-amber-500" },
-  V: { label: "Växter", emoji: "🌸", color: "bg-pink-500" },
-  T: { label: "Träd", emoji: "🌳", color: "bg-emerald-700" },
-  S: { label: "Svampar", emoji: "🍄", color: "bg-yellow-600" },
-  B: { label: "Fåglar", emoji: "🐦", color: "bg-sky-500" },
-  D: { label: "Däggdjur", emoji: "🦊", color: "bg-orange-600" },
-  G: { label: "Groddjur", emoji: "🐸", color: "bg-green-700" },
-  F: { label: "Fiskar", emoji: "🐟", color: "bg-teal-600" },
+  I: { label: "Insekter", emoji: "🪲", color: "bg-amber-700" },
+  V: { label: "Växter", emoji: "🌸", color: "bg-teal-700" },
+  T: { label: "Träd", emoji: "🌳", color: "bg-emerald-800" },
+  S: { label: "Svampar", emoji: "🍄", color: "bg-stone-600" },
+  B: { label: "Fåglar", emoji: "🐦", color: "bg-orange-700" },
+  D: { label: "Däggdjur", emoji: "🦊", color: "bg-amber-800" },
+  G: { label: "Groddjur", emoji: "🐸", color: "bg-green-800" },
+  F: { label: "Fiskar", emoji: "🐟", color: "bg-cyan-800" },
 };
 
 export const CATEGORY_ORDER: SpeciesCategory[] = ["B", "V", "T", "S", "D", "G", "F", "I"];
