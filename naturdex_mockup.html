@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NaturDex - NaturDex</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons for Icons & UI Elements -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&family=Playfair+Display:ital,wght=0,600;1,400;1,600&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0f172a;
+        }
+        .serif-title {
+            font-family: 'Playfair Display', serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        /* Card Expansion Spring Curve Effect */
+        #detail-modal {
+            transition: transform 0.4s cubic-bezier(0.34, 1.08, 0.64, 1), opacity 0.25s ease-out;
+        }
+        /* Silhouette styling via CSS filters */
+        .silhouette {
+            filter: brightness(0) invert(0) !important;
+            transition: filter 0.5s ease-out, transform 0.3s ease-out;
+        }
+        /* Smooth flight coordinates for the pedestal/emoji */
+        #mystery-pedestal {
+            transition: all 0.75s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center min-h-screen p-4 sm:p-8 bg-slate-950 overflow-y-auto">
+
+    <!-- Mobile Device Frame Wrapper (shrink-0 prevents frame distortion) -->
+    <div id="app-container" class="relative w-full max-w-md h-[844px] bg-[#e2e7e2] shadow-2xl overflow-hidden flex flex-col sm:rounded-[40px] border-0 sm:border-[8px] border-slate-800 transition-all duration-500 shrink-0">
+        
+        <!-- Header View -->
+        <header class="bg-emerald-900 text-white pt-6 pb-4 px-5 flex justify-between items-center shrink-0 z-10">
+            <div class="flex items-center space-x-2">
+                <span class="text-2xl">🌲</span>
+                <div>
+                    <h1 class="font-extrabold text-lg tracking-tight flex items-center">
+                        Natur<span class="text-orange-500">Dex</span>
+                    </h1>
+                    <p class="text-[10px] text-emerald-100 uppercase tracking-widest">Svensk Artidentifierare</p>
+                </div>
+            </div>
+            <!-- Catch Ratio Indicator -->
+            <div class="bg-emerald-950/40 px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 border border-emerald-700/30">
+                <span class="text-orange-500"><i class="fa-solid fa-seedling"></i></span>
+                <span id="catch-ratio">5 / 12</span>
+            </div>
+        </header>
+
+        <!-- Main Body Area -->
+        <main class="flex-1 overflow-y-auto pb-20 relative no-scrollbar">
+            
+            <!-- COLLECTION TAB (Samling) -->
+            <div id="tab-collection" class="p-4 space-y-4">
+                
+                <!-- Category Notepad Divider Tab Bar -->
+                <div class="flex overflow-x-auto gap-1 pb-1 -mx-4 px-4 no-scrollbar" style="scrollbar-width: none;">
+                    <button onclick="setCategoryFilter('all')" id="cat-all" class="px-3.5 py-1.5 bg-emerald-800 text-white rounded-full text-xs font-bold shrink-0 transition shadow-sm">Alla</button>
+                    <button onclick="setCategoryFilter('fåglar')" id="cat-fåglar" class="px-3.5 py-1.5 bg-white text-slate-700 rounded-full text-xs font-bold shrink-0 transition hover:bg-slate-100 shadow-sm">🐦 Fåglar</button>
+                    <button onclick="setCategoryFilter('växter')" id="cat-växter" class="px-3.5 py-1.5 bg-white text-slate-700 rounded-full text-xs font-bold shrink-0 transition hover:bg-slate-100 shadow-sm">🌸 Växter</button>
+                    <button onclick="setCategoryFilter('träd')" id="cat-träd" class="px-3.5 py-1.5 bg-white text-slate-700 rounded-full text-xs font-bold shrink-0 transition hover:bg-slate-100 shadow-sm">🌳 Träd</button>
+                    <button onclick="setCategoryFilter('svampar')" id="cat-svampar" class="px-3.5 py-1.5 bg-white text-slate-700 rounded-full text-xs font-bold shrink-0 transition hover:bg-slate-100 shadow-sm">🍄 Svampar</button>
+                    <button onclick="setCategoryFilter('däggdjur')" id="cat-däggdjur" class="px-3.5 py-1.5 bg-white text-slate-700 rounded-full text-xs font-bold shrink-0 transition hover:bg-slate-100 shadow-sm">🦊 Däggdjur</button>
+                    <button onclick="setCategoryFilter('kräldjur')" id="cat-kräldjur" class="px-3.5 py-1.5 bg-white text-slate-700 rounded-full text-xs font-bold shrink-0 transition hover:bg-slate-100 shadow-sm">🐍 Kräldjur</button>
+                    <button onclick="setCategoryFilter('fiskar')" id="cat-fiskar" class="px-3.5 py-1.5 bg-white text-slate-700 rounded-full text-xs font-bold shrink-0 transition hover:bg-slate-100 shadow-sm">🐟 Fiskar</button>
+                    <button onclick="setCategoryFilter('insekter')" id="cat-insekter" class="px-3.5 py-1.5 bg-white text-slate-700 rounded-full text-xs font-bold shrink-0 transition hover:bg-slate-100 shadow-sm">🪲 Insekter</button>
+                </div>
+
+                <!-- Search panel -->
+                <div class="relative">
+                    <input type="text" id="search-input" oninput="renderGrid()" placeholder="Sök djur, fåglar, växter..." class="w-full pl-10 pr-4 py-2.5 bg-white/85 backdrop-blur-md rounded-2xl border border-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-600 text-sm shadow-sm transition">
+                    <span class="absolute left-3.5 top-3 text-slate-500 text-sm"><i class="fa-solid fa-magnifying-glass"></i></span>
+                </div>
+
+                <!-- Species Grid -->
+                <div class="grid grid-cols-3 gap-3" id="species-grid">
+                    <!-- Cards populated via JS -->
+                </div>
+
+                <!-- Reset Collection Settings Option -->
+                <div class="pt-6 pb-2 text-center">
+                    <button onclick="openConfirmReset()" class="text-xs text-slate-500 hover:text-red-600 font-semibold transition flex items-center gap-1.5 justify-center mx-auto">
+                        <i class="fa-solid fa-arrow-rotate-left"></i> Nollställ min samling
+                    </button>
+                </div>
+            </div>
+
+            <!-- CAMERA TAB (Kamera) -->
+            <div id="tab-camera" class="hidden h-full flex flex-col justify-between bg-black relative overflow-hidden">
+                <!-- Camera viewfinder simulation -->
+                <div class="absolute inset-0 w-full h-full bg-cover bg-center flex flex-col justify-between" style="background-image: url('https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&q=80&w=600');">
+                    <!-- Vignette overlay -->
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/35 z-0"></div>
+
+                    <!-- 3x3 Camera Grid overlay lines -->
+                    <div class="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none z-10 opacity-20">
+                        <div class="border-r border-b border-white"></div>
+                        <div class="border-r border-b border-white"></div>
+                        <div class="border-b border-white"></div>
+                        <div class="border-r border-b border-white"></div>
+                        <div class="border-r border-b border-white"></div>
+                        <div class="border-b border-white"></div>
+                        <div class="border-r border-white"></div>
+                        <div class="border-r border-white"></div>
+                        <div></div>
+                    </div>
+
+                    <!-- Focus Reticle -->
+                    <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                        <div class="w-20 h-20 border-2 border-yellow-400/50 rounded-full animate-ping" style="animation-duration: 3s;"></div>
+                    </div>
+
+                    <!-- Android Camera Top Control Strip -->
+                    <div class="relative z-20 bg-black/35 p-4 flex justify-between items-center text-white">
+                        <span class="text-xs font-mono tracking-wider"><i class="fa-solid fa-bolt mr-1.5"></i>HDR</span>
+                        <span class="text-[10px] font-bold tracking-widest text-emerald-400 bg-black/60 px-3 py-1 rounded-full uppercase">Kamera aktiv</span>
+                        <i class="fa-solid fa-gear text-slate-300"></i>
+                    </div>
+
+                    <!-- Camera Trigger Floor -->
+                    <div class="relative z-20 pb-6 px-6 flex justify-between items-center mt-auto">
+                        <div class="w-11 h-11 rounded-full border border-white/25 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&q=80&w=150');"></div>
+                        
+                        <!-- Shutter button -->
+                        <button onclick="simulateScannerObservation()" class="w-18 h-18 p-1.5 rounded-full border-4 border-white bg-transparent active:scale-95 transition">
+                            <div class="w-full h-full rounded-full bg-white flex items-center justify-center">
+                                <i class="fa-solid fa-camera text-slate-800 text-xl"></i>
+                            </div>
+                        </button>
+
+                        <button class="w-11 h-11 rounded-full bg-white/10 flex items-center justify-center text-white"><i class="fa-solid fa-rotate text-lg"></i></button>
+                    </div>
+                </div>
+
+                <!-- Analysis overlay screen -->
+                <div id="camera-analysis" class="absolute inset-0 bg-black/85 z-50 hidden flex flex-col items-center justify-center text-white p-6">
+                    <div class="w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                    <h3 class="font-bold text-lg mt-6">GenAI Bildidentifiering</h3>
+                    <p class="text-xs text-slate-400 mt-2">Analyserar arter i bilden...</p>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Species Detail Modal with centered Mystery Pedestal overlay capability -->
+        <div id="detail-modal" class="absolute inset-0 z-40 bg-white scale-0 opacity-0 pointer-events-none transition-all duration-300 flex flex-col overflow-y-auto">
+            
+            <!-- Modal Header Banner -->
+            <div id="detail-banner" class="p-6 h-48 shrink-0 bg-slate-800 flex flex-col justify-end text-white relative transition-colors duration-700">
+                <button onclick="closeDetails()" class="absolute top-5 right-5 w-9 h-9 bg-black/30 rounded-full flex items-center justify-center text-white hover:bg-black/55 transition z-50">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+                <div class="relative z-10">
+                    <span id="detail-index" class="text-xs font-bold tracking-widest bg-white/20 px-2 py-0.5 rounded-full">No. 001</span>
+                    <h2 id="detail-title" class="text-3xl font-extrabold mt-1">???</h2>
+                    <p id="detail-scientific" class="text-sm italic opacity-90 mt-0.5">Klicka på rutan för att identifiera</p>
+                </div>
+                <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent z-0"></div>
+            </div>
+            
+            <!-- Large Centered Green Pedestal with upgraded Swedish Alert title -->
+            <div id="mystery-pedestal" class="absolute top-[180px] left-1/2 -translate-x-1/2 w-48 h-48 bg-emerald-800 rounded-[32px] flex flex-col items-center justify-center p-4 gap-1.5 shadow-2xl cursor-pointer hover:scale-105 transition-all duration-700 z-30" onclick="revealDiscovery()">
+                <!-- Alert label directly inside the green block -->
+                <span id="pedestal-alert" class="text-amber-450 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 select-none drop-shadow">Ny art upptäckt!</span>
+                <span id="detail-emoji" class="text-6xl text-white silhouette transition-all duration-500 my-1">🐦</span>
+                <span id="pedestal-text" class="text-white text-[11px] font-extrabold uppercase tracking-widest animate-pulse opacity-90 select-none">Identifiera</span>
+            </div>
+
+            <!-- Scrollable Content Segment -->
+            <div id="detail-content" class="p-6 space-y-5 flex-1 bg-slate-50 transition-all duration-500 blur-[2.5px] select-none">
+                
+                <!-- Fact Cards Grid -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-white p-3 rounded-2xl border border-slate-100 text-center shadow-sm">
+                        <p class="text-[9px] text-slate-400 uppercase font-bold tracking-wider">Kategori</p>
+                        <p id="detail-category" class="text-xs font-bold text-emerald-800 mt-1">Fåglar</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-2xl border border-slate-100 text-center shadow-sm">
+                        <p class="text-[9px] text-slate-400 uppercase font-bold tracking-wider">Sällsynthet</p>
+                        <p id="detail-rarity" class="text-xs font-bold text-amber-600 mt-1">Vanlig</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-2xl border border-slate-100 text-center shadow-sm">
+                        <p class="text-[9px] text-slate-400 uppercase font-bold tracking-wider">Metod</p>
+                        <p class="text-xs font-bold text-slate-700 mt-1">Fotoanalys</p>
+                    </div>
+                </div>
+
+                <!-- Rich Field Text Sections -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-2">
+                    <h3 class="text-xs font-extrabold uppercase text-emerald-700 tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-feather-pointed"></i> Beskrivning
+                    </h3>
+                    <p id="detail-desc" class="text-sm text-slate-600 leading-relaxed">
+                        Denna art har fantastiska biologiska anpassningar som hjälper den att klara det skandinaviska klimatet året om. Den trivs extra bra i närheten av mänsklig bebyggelse under vintern.
+                    </p>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm space-y-2">
+                    <h3 class="text-xs font-extrabold uppercase text-slate-500 tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-scroll"></i> Historik & Mytologi
+                    </h3>
+                    <p id="detail-history" class="text-sm text-slate-600 leading-relaxed">
+                        I äldre tider trodde man att dess plötsliga uppenbarelse nära husknuten kunde sia om skiftande väderförhållanden eller förebåda skördens kvalitet.
+                    </p>
+                </div>
+
+                <div class="bg-amber-50/50 p-4 rounded-2xl border border-amber-200/50 shadow-sm space-y-2">
+                    <h3 class="text-xs font-extrabold uppercase text-orange-600 tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-lightbulb"></i> Rolig Kuriosa
+                    </h3>
+                    <p id="detail-funfact" class="text-sm text-amber-900 leading-relaxed font-semibold">
+                        Arten är extremt uppfinningsrik och kan lösa komplexa problem i naturen för att nå föda.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sticky Bottom Navigation Bar -->
+        <nav class="absolute bottom-0 inset-x-0 h-18 bg-white/95 backdrop-blur-md border-t border-slate-200 flex justify-around items-center z-20">
+            <button onclick="switchTab('collection')" id="nav-btn-collection" class="flex flex-col items-center justify-center w-1/2 h-full text-emerald-800 transition">
+                <i class="fa-solid fa-book-bookmark text-xl mb-1"></i>
+                <span class="text-[10px] font-bold">Samling</span>
+            </button>
+            <button onclick="switchTab('camera')" id="nav-btn-camera" class="flex flex-col items-center justify-center w-1/2 h-full text-slate-400 hover:text-emerald-800 transition">
+                <i class="fa-solid fa-camera-retro text-xl mb-1"></i>
+                <span class="text-[10px] font-bold">Kamera</span>
+            </button>
+        </nav>
+
+        <!-- Custom Warning Reset Modal -->
+        <div id="reset-confirm-modal" class="absolute inset-0 bg-black/60 z-50 flex items-center justify-center p-6 hidden">
+            <div class="bg-white rounded-[32px] p-6 max-w-xs text-center shadow-2xl space-y-4">
+                <div class="w-12 h-12 rounded-full bg-red-150 text-red-500 text-2xl flex items-center justify-center mx-auto bg-red-50">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 class="font-extrabold text-slate-800 text-md">Nollställ Samling?</h3>
+                    <p class="text-xs text-slate-500 mt-1">Är du helt säker på att du vill rensa din samling? Detta går inte att ångra.</p>
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="closeConfirmReset()" class="w-1/2 py-2.5 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl transition hover:bg-slate-200">Avbryt</button>
+                    <button onclick="confirmResetDatabase()" class="w-1/2 py-2.5 bg-red-600 text-white text-xs font-bold rounded-xl transition hover:bg-red-700">Nollställ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Notification Toast -->
+        <div id="toast-banner" class="absolute top-6 left-4 right-4 bg-slate-900/95 backdrop-blur text-white py-3 px-4 rounded-2xl shadow-xl z-50 flex items-center gap-3 transform -translate-y-28 opacity-0 transition-all duration-500 border border-white/10">
+            <div class="w-9 h-9 rounded-xl bg-emerald-700 flex items-center justify-center text-xl" id="toast-emoji">🌱</div>
+            <div>
+                <p class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">Ny Upptäckt!</p>
+                <p class="text-xs font-bold text-white" id="toast-message">Art sparad i samlingen!</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Screen State Controller & Mock Database -->
+    <script>
+        const SPECIES_DB = [
+            {
+                id: 1,
+                indexStr: "No. 001",
+                name: "Talgoxe",
+                scientific: "Parus major",
+                category: "fåglar",
+                emoji: "🐦",
+                rarity: "Vanlig",
+                color: "bg-amber-500",
+                desc: "Talgoxen är en av våra absolut vanligaste och mest färgstarka trädgårdsfåglar. Den bär en livfull gul buk prydd med ett svart längsgående band.",
+                history: "Namnet refererar till att fågeln gärna pickar i sig ister (talg). Inom svensk folktro trodde man av dess sång tidigt på våren kunde sia om årets skörd.",
+                funfact: "Talgoxen har ett otroligt rikt ljudförråd med minst 40 olika läten! De anpassar även tonhöjden på sin sång för att höras över stadsbuller."
+            },
+            {
+                id: 2,
+                indexStr: "No. 004",
+                name: "Blåsippa",
+                scientific: "Hepatica nobilis",
+                category: "växter",
+                emoji: "🌸",
+                rarity: "Sällsynt (Fridlyst)",
+                color: "bg-indigo-600",
+                desc: "Ett efterlängtat vårtecken i de svenska lövskogarna. Den blommar tidigt på bar mark med djupt klarblå, ibland rödvioletta eller vita blommor.",
+                history: "Traditionellt användes blåsippans blad inom signaturläran för att bota leversjukdomar på grund av de treflikade bladens likhet med en lever.",
+                funfact: "Blåsippans frön sprids med hjälp av myror! Fröet har ett näringsrikt bihang som myror älskar, så de bär hem dem direkt till stacken."
+            },
+            {
+                id: 3,
+                indexStr: "No. 008",
+                name: "Skogsek",
+                scientific: "Quercus robur",
+                category: "träd",
+                emoji: "🌳",
+                rarity: "Vanlig",
+                color: "bg-emerald-700",
+                desc: "Skogseken är ett ståtligt, lummigt lövträd som kan utveckla en enorm stam och en otroligt vidsträckt krona. Den kan leva i över tusen år.",
+                history: "Under stormaktstiden tillhörde alla ekar kronan. De var reserverade för skeppsbygge åt flottan, och det var belagt med dödsstraff att fälla dem olovligt.",
+                funfact: "En enda fullvuxen ek kan erbjuda boplats, mat och skydd åt uppemot 1 000 olika arter av insekter, lavar, mossor och fåglar!"
+            },
+            {
+                id: 4,
+                indexStr: "No. 012",
+                name: "Kantarell",
+                scientific: "Cantharellus cibarius",
+                category: "svampar",
+                emoji: "🍄",
+                rarity: "Ganska vanlig",
+                color: "bg-yellow-500",
+                desc: "Känd i folkmun som 'skogens guld'. En utsökt och högt eftertraktad matsvamp med distinkt trattform, ägg- till guldgul färg och en doft av aprikos.",
+                history: "Förr i tiden betraktades inte svamp som människoföda i Sverige utan som nödföda. Det var först på 1800-talet den blev en delikatess vid hoven.",
+                funfact: "Kantareller bildar mykorrhiza med trädrötter, ofta gran eller björk. Det är på grund av denna symbios som de inte går att odla på konstgjord väg!"
+            },
+            {
+                id: 5,
+                indexStr: "No. 015",
+                name: "Citronfjäril",
+                scientific: "Gonepteryx rhamni",
+                category: "insekter",
+                emoji: "🦋",
+                rarity: "Vanlig",
+                color: "bg-lime-500",
+                desc: "En av de allra första dagfjärilarna som vaknar till liv på våren. Hanen har lysande citrongula vingar medan honan är mer blekgrön.",
+                history: "Fjärilens ankomst sågs förr som ett absolut bevis på att vintern tappat sitt grepp och att solen återfått sin livskraft.",
+                funfact: "Citronfjärilen tillhör de mest långlivade svenska fjärilarna. Den övervintrar i fruset skick djupt i blåbärsriset tack vare naturligt glycerol."
+            },
+            {
+                id: 6,
+                indexStr: "No. 019",
+                name: "Skoghare",
+                scientific: "Lepus timidus",
+                category: "däggdjur",
+                emoji: "🐰",
+                rarity: "Ganska vanlig",
+                color: "bg-slate-500",
+                desc: "Vår ursprungliga hare i Norden. Den har en brunaktig sommarpäls som på vintern skiftar till snövit för att ge perfekt kamouflage.",
+                history: "Enligt gammal vidskepelse sades det att en gravid kvinna absolut inte fick möta en hare, då risken fanns att barnet skulle födas med harspalt.",
+                funfact: "Harens bakben fungerar som kraftfulla fjädrar. När den blir skrämd kan den ta språng på upp till fyra meter och springa i 50 km/h!"
+            },
+            {
+                id: 7,
+                indexStr: "No. 025",
+                name: "Huggorm",
+                scientific: "Vipera berus",
+                category: "kräldjur",
+                emoji: "🐍",
+                rarity: "Ovanlig",
+                color: "bg-zinc-700",
+                desc: "Sveriges enda giftiga orm, igenkännbar på sitt karakteristiska mörka sicksack-mönster längs ryggen. Föredrar soliga berghällar.",
+                history: "Inom folktro sågs huggormen som ett magiskt väsen. Ömsat ormskinn användes i amuletter och ormgift sades kunna bota svår tandvärk.",
+                funfact: "Huggormar föder levande ungar! Äggen kläcks inuti honans kropp precis före förlossningen, vilket skyddar dem mot kalla temperaturer."
+            },
+            {
+                id: 8,
+                indexStr: "No. 031",
+                name: "Abborre",
+                scientific: "Perca fluviatilis",
+                category: "fiskar",
+                emoji: "🐟",
+                rarity: "Vanlig",
+                color: "bg-teal-600",
+                desc: "En av våra mest populära sportfiskar. Känns enkelt igen på sina mörka ränder längs de gröna sidorna och sina skarpt röda bukfenor.",
+                history: "Abborren har varit en stöttepelare i svensk kosthållning sedan urminnes tider. Dess grova fjäll torkades förr för att användas som grovt sandpapper.",
+                funfact: "Abborren har en taggig ryggfena som skyddar den mot gäddor. Om en gädda försöker attackera reser abborren sina sylvassa taggar!"
+            },
+            {
+                id: 9,
+                indexStr: "No. 042",
+                name: "Ekoxe",
+                scientific: "Lucanus cervus",
+                category: "insekter",
+                emoji: "🪲",
+                rarity: "Sällsynt (Fridlyst)",
+                color: "bg-amber-800",
+                desc: "Europas största skalbagge. Hanarna bär enorma överkäkar som liknar hjorthorn, vilka används under revirstrider inför parningen.",
+                history: "I äldre tider trodde man att ekoxen drog till sig åskblixtar. De samlades in och brändes i öppna spisar för att skydda husen mot blixtnedslag.",
+                funfact: "Ekoxens larv lever i murken ekved i upp till fem år innan den förpuppas – men den färdiga skalbaggen lever bara några korta sommarveckor!"
+            },
+            {
+                id: 10,
+                indexStr: "No. 050",
+                name: "Älg",
+                scientific: "Alces alces",
+                category: "däggdjur",
+                emoji: "🫎",
+                rarity: "Vanlig",
+                color: "bg-amber-900",
+                desc: "Kallas med rätta 'Skogens konung'. Det största nu levande hjortdjuret, känt för sina gigantiska skovelhorn hos tjurarna och sin massiva kroppsbyggnad.",
+                history: "Det gjordes försök under 1700-talet att tämja älgar för att ha dem som dragdjur åt postverket. Det misslyckades då de lätt blir skrämda av vargar.",
+                funfact: "Älgar är fantastiska simmare! De kan simma flera kilometer utan problem och kan dyka ner till över fem meters djup för att beta vattenväxter."
+            },
+            {
+                id: 11,
+                indexStr: "No. 055",
+                name: "Röd flugsvamp",
+                scientific: "Amanita muscaria",
+                category: "svampar",
+                emoji: "🍄",
+                rarity: "Vanlig",
+                color: "bg-red-600",
+                desc: "Den klassiska sagosvampen med sin djupröda hatt beströdd med vita prickar. Mycket giftig men färgstark prydnad i höstskogen.",
+                history: "Namnet kommer från att man förr la bitar av svampen i mjölkskålar. Flugor som drack av mjölken blev förgiftade och drunknade.",
+                funfact: "De vita prickarna är faktiskt rester av det skyddande hölje (det universella velumet) som omgav hela svampen när den sköt upp ur jorden."
+            },
+            {
+                id: 12,
+                indexStr: "No. 070",
+                name: "Fjällräv",
+                scientific: "Vulpes lagopus",
+                category: "däggdjur",
+                emoji: "🦊",
+                rarity: "Akut hotad",
+                color: "bg-cyan-500",
+                desc: "En underbart söt liten räv helt anpassad för det extrema arktiska fjällklimatet. Den bär en tät, snövit päls under vintern.",
+                history: "Fjällräven jagades hårt för sin exklusiva päls i början av 1900-talet. Trots fridlysning 1928 har stammen haft svårt att återhämta sig helt.",
+                funfact: "Fjällrävens vinterpäls är så otroligt tät och isolerande att den inte börjar huttra förrän temperaturen sjunker under -70 grader Celsius!"
+            }
+        ];
+
+        let unlockedIds = [1, 3, 4, 8, 11]; // Starts with Talgoxe, Skogsek, Kantarell, Abborre, Röd flugsvamp unlocked
+        let activeSpec = null;
+        let currentFilter = 'all';
+
+        // Load saved collection if present in user's browser
+        if (localStorage.getItem('naturdex_unlocked_ids')) {
+            try {
+                unlockedIds = JSON.parse(localStorage.getItem('naturdex_unlocked_ids'));
+            } catch(e) {
+                // Fail-safe fallbacks
+            }
+        }
+
+        window.onload = function() {
+            renderGrid();
+            updateStats();
+        };
+
+        function setCategoryFilter(category) {
+            currentFilter = category;
+            
+            // Toggle highlight styles on binder tags
+            const categories = ['all', 'fåglar', 'växter', 'träd', 'svampar', 'däggdjur', 'kräldjur', 'fiskar', 'insekter'];
+            categories.forEach(cat => {
+                const btn = document.getElementById(`cat-${cat}`);
+                if (btn) {
+                    if (cat === category) {
+                        btn.className = "px-3.5 py-1.5 bg-emerald-800 text-white rounded-full text-xs font-bold shrink-0 transition shadow-sm";
+                    } else {
+                        btn.className = "px-3.5 py-1.5 bg-white text-slate-700 rounded-full text-xs font-bold shrink-0 transition hover:bg-slate-100 shadow-sm";
+                    }
+                }
+            });
+
+            renderGrid();
+        }
+
+        function renderGrid() {
+            const grid = document.getElementById('species-grid');
+            const searchVal = document.getElementById('search-input').value.toLowerCase();
+            grid.innerHTML = '';
+
+            SPECIES_DB.forEach(spec => {
+                // Apply category filter
+                if (currentFilter !== 'all' && spec.category !== currentFilter) return;
+
+                const isUnlocked = unlockedIds.includes(spec.id);
+                
+                // Apply search filter
+                if (searchVal) {
+                    if (isUnlocked && !spec.name.toLowerCase().includes(searchVal)) return;
+                    if (!isUnlocked) return; // Keep locked cards out of search to prevent cheat reveals
+                }
+
+                const card = document.createElement('div');
+                card.className = "relative rounded-3xl p-3 bg-white border border-slate-100 flex flex-col justify-between items-center text-center cursor-pointer transition shadow-sm hover:shadow-md hover:-translate-y-0.5 select-none";
+                
+                if (isUnlocked) {
+                    card.onclick = () => openDetails(spec, false);
+                    card.innerHTML = `
+                        <div class="absolute top-2 left-2 text-[9px] font-bold text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded-full">${spec.indexStr}</div>
+                        <div class="w-14 h-14 rounded-full bg-slate-50 flex items-center justify-center text-3xl my-3">${spec.emoji}</div>
+                        <div class="w-full">
+                            <h4 class="text-xs font-extrabold text-slate-800 truncate">${spec.name}</h4>
+                            <p class="text-[9px] italic text-slate-400 truncate mt-0.5">${spec.scientific}</p>
+                        </div>
+                    `;
+                } else {
+                    card.onclick = () => openDetails(spec, true);
+                    card.className += " border-dashed border-slate-300 bg-slate-50/50";
+                    card.innerHTML = `
+                        <div class="absolute top-2 left-2 text-[9px] font-bold text-slate-400 bg-slate-200/50 px-1.5 py-0.5 rounded-full">${spec.indexStr}</div>
+                        <div class="w-14 h-14 rounded-full bg-slate-200/50 flex items-center justify-center text-3xl my-3 silhouette select-none">${spec.emoji}</div>
+                        <div class="w-full">
+                            <h4 class="text-xs font-bold text-slate-400 truncate">???</h4>
+                            <p class="text-[9px] text-slate-300 font-bold uppercase tracking-wider mt-0.5">Oupptäckt</p>
+                        </div>
+                    `;
+                }
+
+                grid.appendChild(card);
+            });
+        }
+
+        function switchTab(tab) {
+            document.getElementById('tab-collection').classList.add('hidden');
+            document.getElementById('tab-camera').classList.add('hidden');
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+            const colBtn = document.getElementById('nav-btn-collection');
+            const camBtn = document.getElementById('nav-btn-camera');
+
+            if (tab === 'collection') {
+                colBtn.className = "flex flex-col items-center justify-center w-1/2 h-full text-emerald-800 transition";
+                camBtn.className = "flex flex-col items-center justify-center w-1/2 h-full text-slate-400 hover:text-emerald-800 transition";
+            } else {
+                colBtn.className = "flex flex-col items-center justify-center w-1/2 h-full text-slate-400 hover:text-emerald-800 transition";
+                camBtn.className = "flex flex-col items-center justify-center w-1/2 h-full text-emerald-800 transition";
+            }
+        }
+
+        function simulateScannerObservation() {
+            const analysisOverlay = document.getElementById('camera-analysis');
+            analysisOverlay.classList.remove('hidden');
+
+            setTimeout(() => {
+                analysisOverlay.classList.add('hidden');
+                
+                // Fetch a random locked species to emulate discovery, fallback to any random species
+                const lockedSpecies = SPECIES_DB.filter(spec => !unlockedIds.includes(spec.id));
+                const targetSpec = lockedSpecies.length > 0 
+                    ? lockedSpecies[Math.floor(Math.random() * lockedSpecies.length)]
+                    : SPECIES_DB[Math.floor(Math.random() * SPECIES_DB.length)];
+                
+                openDetails(targetSpec, true);
+            }, 2500);
+        }
+
+        function openDetails(spec, isMystery) {
+            activeSpec = spec;
+            const modal = document.getElementById('detail-modal');
+            const pedestal = document.getElementById('mystery-pedestal');
+            const emoji = document.getElementById('detail-emoji');
+            const content = document.getElementById('detail-content');
+            const banner = document.getElementById('detail-banner');
+            const title = document.getElementById('detail-title');
+            const scientific = document.getElementById('detail-scientific');
+            const pText = document.getElementById('pedestal-text');
+            const pAlert = document.getElementById('pedestal-alert');
+
+            // Populate text parameters
+            document.getElementById('detail-index').innerText = spec.indexStr;
+            document.getElementById('detail-category').innerText = spec.category.charAt(0).toUpperCase() + spec.category.slice(1);
+            document.getElementById('detail-rarity').innerText = spec.rarity;
+            document.getElementById('detail-desc').innerText = spec.desc;
+            document.getElementById('detail-history').innerText = spec.history;
+            document.getElementById('detail-funfact').innerText = spec.funfact;
+            emoji.innerText = spec.emoji;
+
+            // Reset Pedestal Layout Styles
+            pedestal.style.top = "180px";
+            pedestal.style.left = "50%";
+            pedestal.style.transform = "translateX(-50%) scale(1)";
+            pedestal.className = "absolute w-48 h-48 bg-emerald-800 rounded-[32px] flex flex-col items-center justify-center p-4 gap-1.5 shadow-2xl cursor-pointer hover:scale-105 transition-all duration-700 z-30";
+
+            if (isMystery) {
+                pedestal.classList.remove('hidden');
+                if (pText) pText.classList.remove('hidden');
+                if (pAlert) pAlert.classList.remove('hidden');
+                emoji.classList.add('silhouette');
+                emoji.classList.remove('scale-150');
+                content.classList.add('blur-[2.5px]', 'opacity-30', 'pointer-events-none');
+                banner.className = "p-6 h-48 shrink-0 bg-slate-800 flex flex-col justify-end text-white relative transition-colors duration-700";
+                title.innerText = "???";
+                scientific.innerText = "Klicka på rutan för att identifiera";
+            } else {
+                pedestal.classList.add('hidden');
+                if (pText) pText.classList.add('hidden');
+                if (pAlert) pAlert.classList.add('hidden');
+                emoji.classList.remove('silhouette');
+                content.classList.remove('blur-[2.5px]', 'opacity-30', 'pointer-events-none');
+                banner.className = `p-6 h-48 shrink-0 ${spec.color || 'bg-amber-600'} flex flex-col justify-end text-white relative transition-colors duration-700`;
+                title.innerText = spec.name;
+                scientific.innerText = spec.scientific;
+            }
+
+            modal.classList.remove('scale-0', 'opacity-0', 'pointer-events-none');
+            modal.classList.add('scale-100', 'opacity-100', 'pointer-events-auto');
+        }
+
+        function revealDiscovery() {
+            const pedestal = document.getElementById('mystery-pedestal');
+            const emoji = document.getElementById('detail-emoji');
+            const content = document.getElementById('detail-content');
+            const banner = document.getElementById('detail-banner');
+            const title = document.getElementById('detail-title');
+            const scientific = document.getElementById('detail-scientific');
+            const pText = document.getElementById('pedestal-text');
+            const pAlert = document.getElementById('pedestal-alert');
+
+            // Hide action and alert texts immediately so they don't squash during the flight transition
+            if (pText) pText.classList.add('hidden');
+            if (pAlert) pAlert.classList.add('hidden');
+
+            // Fly pedestal up to top right corner inside the header
+            pedestal.style.top = "30px";
+            pedestal.style.left = "calc(100% - 70px)";
+            pedestal.style.transform = "translate(0, 0) scale(0.4)";
+            pedestal.classList.remove('bg-emerald-800');
+            pedestal.classList.add('bg-transparent', 'shadow-none');
+
+            // Fade silhouette back into beautiful colors
+            setTimeout(() => {
+                emoji.classList.remove('silhouette');
+                emoji.classList.add('scale-150'); // Enlarge emoji to compensate for scaled-down parent pedestal container
+
+                // Paint header with the species category background theme
+                banner.className = `p-6 h-48 shrink-0 ${activeSpec.color || 'bg-amber-600'} flex flex-col justify-end text-white relative transition-colors duration-700`;
+                
+                // Swap placeholder title
+                title.innerText = activeSpec.name;
+                scientific.innerText = activeSpec.scientific;
+
+                // Remove filters and blur layers
+                content.classList.remove('blur-[2.5px]', 'opacity-30', 'pointer-events-none');
+
+                // Save to collection list if not present
+                if (!unlockedIds.includes(activeSpec.id)) {
+                    unlockedIds.push(activeSpec.id);
+                    localStorage.setItem('naturdex_unlocked_ids', JSON.stringify(unlockedIds));
+                    updateStats();
+                    renderGrid();
+                    showAchievementToast(activeSpec.name, activeSpec.emoji);
+                }
+            }, 650);
+        }
+
+        function closeDetails() {
+            const modal = document.getElementById('detail-modal');
+            modal.classList.remove('scale-100', 'opacity-100', 'pointer-events-auto');
+            modal.classList.add('scale-0', 'opacity-0', 'pointer-events-none');
+        }
+
+        function updateStats() {
+            const count = unlockedIds.length;
+            const total = SPECIES_DB.length;
+            document.getElementById('catch-ratio').innerText = `${count} / ${total}`;
+        }
+
+        function showAchievementToast(name, emoji) {
+            const toast = document.getElementById('toast-banner');
+            const toastEmoji = document.getElementById('toast-emoji');
+            const toastMsg = document.getElementById('toast-message');
+
+            toastEmoji.innerText = emoji;
+            toastMsg.innerText = `${name} registrerad i din NaturDex!`;
+
+            toast.classList.remove('-translate-y-28', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('-translate-y-28', 'opacity-0');
+            }, 4000);
+        }
+
+        function openConfirmReset() {
+            document.getElementById('reset-confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmReset() {
+            document.getElementById('reset-confirm-modal').classList.add('hidden');
+        }
+
+        function confirmResetDatabase() {
+            localStorage.removeItem('naturdex_unlocked_ids');
+            unlockedIds = [1, 3, 4, 8, 11]; // Revert back to the baseline demo IDs
+            updateStats();
+            renderGrid();
+            closeConfirmReset();
+            showAchievementToast("Samling nollställd", "🔄");
+        }
+    </script>
+</body>
+</html>
