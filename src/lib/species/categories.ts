@@ -41,7 +41,7 @@ export const CATEGORY_TABS: CategoryTab[] = [
 ];
 
 export function sheetColorForCategory(id: string): string {
-  if (id === ALL_CATEGORY_ID) return ALL_SHEET_COLOR;
+  if (id === ALL_CATEGORY_ID || id === "ALL") return ALL_SHEET_COLOR;
   const meta = CATEGORY_META[id as SpeciesCategory];
   return meta ? meta.sheetColor : ALL_SHEET_COLOR;
 }

@@ -7,6 +7,7 @@ import { SpeciesCard, type SpeciesCardData } from "./SpeciesCard";
 import { DetailSheet } from "./DetailSheet";
 import { ResetConfirmModal } from "./ResetConfirmModal";
 import type { SpeciesCategory } from "@/lib/species/lookup";
+import { sheetColorForCategory } from "@/lib/species/categories";
 
 export function CollectionView({
   discoveries,
@@ -58,7 +59,10 @@ export function CollectionView({
   }
 
   return (
-    <div className="space-y-4 p-4">
+    <div
+      className="min-h-full flex-1 space-y-4 p-4 transition-colors duration-500"
+      style={{ backgroundColor: sheetColorForCategory(filter) }}
+    >
       <div className="relative">
         <input
           type="search"
@@ -84,7 +88,7 @@ export function CollectionView({
         <button
           type="button"
           onClick={() => setResetOpen(true)}
-          className="mx-auto flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-red-600"
+          className="mx-auto flex items-center gap-1.5 rounded-xl border border-white/40 bg-white/40 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-red-600"
         >
           <FaArrowRotateLeft /> Nollställ min samling
         </button>
