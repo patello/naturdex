@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ScannerCamera } from "@/components/ScannerCamera";
-import { ResultsSheet } from "@/components/ResultsSheet";
+import { SpeciesSheet } from "@/components/SpeciesSheet";
+import type { SpeciesCardData } from "@/components/SpeciesCard";
+import type { SpeciesCategory } from "@/lib/species/lookup";
 
 export interface IdentificationResult {
   discovery: {
@@ -26,6 +28,27 @@ export interface IdentificationResult {
     tags: string[];
   };
   image: { url: string; mimeType: string; size: number };
+}
+
+function resultToSheetData(result: IdentificationResult): SpeciesCardData {
+  const { species, discovery, image } = result;
+  return {
+    speciesId: species.id,
+    name: species.name,
+    scientificName: species.scientificName,
+    category: species.category as SpeciesCategory,
+    rarityTier: species.rarityTier,
+    description: species.description,
+    distribution: species.distribution,
+    history: species.history,
+    funFact: species.funFact,
+    tags: species.tags,
+    discoveryId: discovery.discoveryId,
+    observedImageUrl: image.url,
+    stylizedImageUrl: null,
+    observedAt: discovery.observedAt,
+    locked: false,
+  };
 }
 
 type Status = "idle" | "processing" | "results";
@@ -117,8 +140,12 @@ export function ScannerView() {
       )}
 
       {status === "results" && result && (
-        <ResultsSheet
-          result={result}
+        <SpeciesSheet
+          data={resultToSheetData(result)}
+          mode="reveal"
+          isNewSpecies={result.discovery.isNewSpecies}
+          reObserved={result.discovery.reObserved}
+          onClose={handleDiscard}
           onSave={handleSave}
           onDiscard={handleDiscard}
         />

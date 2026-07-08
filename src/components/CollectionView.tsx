@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FaMagnifyingGlass, FaArrowRotateLeft } from "react-icons/fa6";
 import { SpeciesCard, type SpeciesCardData } from "./SpeciesCard";
-import { DetailSheet } from "./DetailSheet";
+import { SpeciesSheet } from "./SpeciesSheet";
 import { ResetConfirmModal } from "./ResetConfirmModal";
 import type { SpeciesCategory } from "@/lib/species/lookup";
 import { sheetColorForCategory } from "@/lib/species/categories";
@@ -99,10 +99,11 @@ export function CollectionView({
       )}
 
       {selected && (
-        <DetailSheet
-          discovery={selected}
+        <SpeciesSheet
+          data={selected}
+          mode="view"
           onClose={() => setSelected(null)}
-          onDeleteSuccess={handleDeleteSuccess}
+          onDelete={handleDeleteSuccess}
         />
       )}
 

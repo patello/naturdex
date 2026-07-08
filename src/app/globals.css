@@ -40,6 +40,26 @@ body {
   transition: filter 0.5s ease-out;
 }
 
+/* SpeciesSheet fluid collapsible header */
+.ss-header {
+  transition: background-color 0.5s ease-out, box-shadow 0.4s ease;
+}
+.ss-header.ss-collapsed {
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.25);
+}
+.ss-emoji-box {
+  transition: top 0.4s cubic-bezier(0.16, 1, 0.3, 1), left 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), width 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ss-emoji {
+  transition: font-size 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ss-text-box {
+  transition: top 0.4s cubic-bezier(0.16, 1, 0.3, 1), left 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
