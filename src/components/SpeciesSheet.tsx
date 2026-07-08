@@ -91,7 +91,7 @@ export function SpeciesSheet({
       return;
     }
     const scrollTop = scroller.scrollTop;
-    header.style.height = `${Math.max(76, 280 - scrollTop)}px`;
+    header.style.height = `${Math.max(90, 320 - scrollTop)}px`;
     setCollapsed(scrollTop > 60);
   }
 
@@ -118,12 +118,12 @@ export function SpeciesSheet({
   }
 
   const emojiBoxStyle: React.CSSProperties = collapsed
-    ? { top: "13px", left: "calc(100% - 58px)", transform: "translateX(0)", width: "50px", height: "50px" }
-    : { top: "155px", left: "50%", transform: "translateX(-50%)", width: "100px", height: "100px" };
+    ? { top: "18px", left: "calc(100% - 72px)", transform: "translateX(0)", width: "54px", height: "54px" }
+    : { top: "108px", left: "50%", transform: "translateX(-50%)", width: "200px", height: "200px" };
 
   const textBoxStyle: React.CSSProperties = collapsed
-    ? { top: "12px", left: "60px", transform: "translateX(0)", width: "calc(100% - 130px)", textAlign: "left" }
-    : { top: "50px", left: "50%", transform: "translateX(-50%)", width: "90%", textAlign: "center" };
+    ? { top: "16px", left: "60px", transform: "translateX(0)", width: "calc(100% - 140px)", textAlign: "left" }
+    : { top: "36px", left: "50%", transform: "translateX(-50%)", width: "88%", textAlign: "center" };
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col bg-white">
@@ -149,7 +149,7 @@ export function SpeciesSheet({
         className={`ss-header absolute inset-x-0 top-0 z-30 overflow-hidden text-white ${headerBg} ${
           collapsed ? "ss-collapsed" : ""
         }`}
-        style={{ height: 280 }}
+        style={{ height: 320 }}
       >
         <button
           type="button"
@@ -173,7 +173,7 @@ export function SpeciesSheet({
             />
           ) : (
             <span
-              className={`ss-emoji select-none ${collapsed ? "text-3xl" : "text-5xl"} ${
+              className={`ss-emoji select-none ${collapsed ? "text-3xl" : "text-8xl"} ${
                 hideIdentity ? "silhouette" : ""
               } ${mystery ? "animate-pulse" : ""}`}
             >
@@ -224,7 +224,7 @@ export function SpeciesSheet({
         className="relative z-10 flex-1 space-y-5 overflow-y-auto bg-slate-50 px-6 pb-6"
       >
         {/* Reserves the expanded header's 280px footprint */}
-        <div className="h-[280px] w-full shrink-0" />
+        <div className="h-[320px] w-full shrink-0" />
 
         {lockedView ? (
           <div className="rounded-2xl border border-slate-100 bg-white p-6 text-center shadow-sm">
