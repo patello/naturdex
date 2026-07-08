@@ -212,9 +212,13 @@ The design must fit mobile phone dimensions perfectly, omitting traditional brow
 
 - **App Canvas:** Soft pale green-gray (`#e2e7e2`) — the base surface of the app column.
 
+- **App Frame:** The column is locked to the viewport (`h-dvh overflow-hidden`); only the `<main>` region scrolls. The outer body never bounces, even on mobile.
+
+- **Category Sheet Tints:** Each of the 9 categories (incl. "Alla") carries its own pale background tint (e.g. Fåglar `#d3e2f0`, Svampar `#ebd8c5`, Insekter `#f3eebd`). The active category repaints the entire content sheet to its tint with a `transition-colors` morph.
+
 - **Header Band:** Emerald-900 (`#064e3b`) — the solid top brand strip.
 
-- **Primary Accent:** Emerald-800 (`#065f46`) for active states, filter pills, and primary actions.
+- **Primary Accent:** Emerald-800 (`#065f46`) for active folder-tab states, primary action buttons, and the active bottom-nav tab.
 
 - **Brand Accent:** Orange-500 (`#f97316`) for the "Dex" wordmark segment and the seedling discovery indicator.
 
@@ -226,16 +230,20 @@ The design must fit mobile phone dimensions perfectly, omitting traditional brow
 
 - **Warning/Destructive:** Red-600 (`#dc2626`) for cancellation or deletion.
 
-- **Typography:** Plus Jakarta Sans (body) + Playfair Display (display/serif titles).
+- **Typography:** Plus Jakarta Sans (body) + Playfair Display (display/serif titles). The species-sheet header title uses Jakarta extrabold (sans), not serif.
 
 - **Icons:** `react-icons` (FontAwesome set) — bundled locally so the PWA stays offline-capable (no CDN).
     
 
 ### Component 1: The Global Header
 
-- A persistent, sticky top bar displaying the **NaturDex** Logo, active GPS indicator dot, and current collection count relative to Sweden's known species database (e.g., `🏆 12 / 60 000 arter`).
-    
-- A bottom navigation bar with simple icon tabs: `[📸 Scanner]` and `[🎒 My Collection]`.
+- A persistent top bar (rendered globally by the root layout) displaying the **NaturDex** logo (🌲), the subtitle "Svensk Artidentifierare", and a collection-count pill (`{seedling} collected / total`).
+
+- **Category Folder-Tab Strip:** Directly beneath the logo row, still on the emerald-900 band, sits a horizontally-scrolling row of binder-divider tabs (`rounded-t-2xl`, one per category + a leading "Alla"). Each tab is painted with its own category sheet tint. The active tab is raised, bold, and its bottom border blends seamlessly into the content sheet below (no separating line). Selecting a tab updates the `?cat=` URL searchParam, which the server-rendered grid reads to filter — so Header and grid stay in sync across the server/client boundary.
+
+- The tab strip is hidden on `/scanner` (it is only relevant to the collection).
+
+- **Bottom Navigation Bar** is a separate sticky component with two icon tabs: `[🔖 Samling]` (`/`) and `[📷 Kamera]` (`/scanner`).
     
 
 ### Component 2: The Scanner View (`/scanner`)
@@ -250,36 +258,30 @@ The design must fit mobile phone dimensions perfectly, omitting traditional brow
         
 - **Processing Layer:** When uploading, a progress bar appears: `ANALYZING SPECIES IN PHOTO... (75%)`. Below, display log details like: `[*] Running ${OPENAI_MODEL}...` and `[*] Mapping biological stages...`.
     
-- **Results Panel (Sheet modal sliding from the bottom):**
-    
-    - Shows the parsed metadata cleanly structured.
-        
-    - Highlights the newly detected `Stage` (e.g., `[Larv]`) and `Form` (e.g., `[Normal]`).
-        
-    - Features large action buttons:
-        
-        $$SPARA I SAMLINGEN$$
-        
-        (Green, triggers DB persistence and local storage saving) and
-        
-        $$FÖRKASTA$$
-        
-        (Red, cancels and returns to live viewfinder).
+- **Results Panel (full-screen SpeciesSheet, `mode="reveal"`):** Rather than a bottom-sliding sheet, the result occupies the full app frame and shares one component (`SpeciesSheet`) with the library detail view.
+
+    - **Fluid Collapsible Header:** A 280px banner whose emoji + text containers are absolutely positioned. On scroll, the header height is bound imperatively to `Math.max(76, 280 - scrollTop)` and a `collapsed` class toggles past 60px: the emoji shrinks and flies to the top-right, the title/index/scientific-name slide left next to the back arrow. All repositioning uses a `cubic-bezier(0.16, 1, 0.3, 1)` spring via `.ss-*` CSS classes. A 280px spacer inside the scroll content reserves the expanded footprint so content always meets the header bottom seam.
+
+    - **Tap-Anywhere Reveal:** For a new discovery the sheet opens in a "mystery" phase — the content is blurred (`blur-[2.5px]`), scroll is forced to `scrollTop=0`, the header is slate-800 with a silhouette emoji, and a transparent full-screen interceptor observations a tap **anywhere** to trigger the reveal. The back arrow (`FaArrowLeft`, top-left, `z-50`) stays above the interceptor so the user can always exit. Revealing runs a 650ms transition into the species colour, un-silhouettes the emoji, un-blurs the content, and fires the achievement toast.
+
+    - Features two large action buttons (revealed state): **SPARA I SAMLINGEN** (emerald, navigates to the collection) and **FÖRKASTA** (red, DELETEs the discovery and returns to the viewfinder). The back arrow is wired to discard.
         
 
-### Component 3: The Library Collection View (`/collection`)
+### Component 3: The Library Collection View (`/`)
 
-- **Search and Filter Panel:**
-    
-    - A responsive text search bar: `Sök arter...`
-        
-    - A horizontal scrolling chip row for quick filters by category (Insects `I`, Plants `V`, Birds `B`, Fishes `F`, etc.) using minimalist custom icons.
-        
+- **Filtering lives in the Header** (Component 1's folder-tab strip); the page reads the `?cat=` searchParam server-side and passes it down, so the grid and tabs never desync.
+
+- **Active Sheet:** The content area (search + grid + reset) sits inside an `active-sheet` container whose `backgroundColor` is bound to the selected category's tint, morphing over 500ms when the tab changes.
+
+- **Search:** A responsive text search bar (`Sök djur, fåglar, växter...`). Searching hides locked cards to avoid spoiling undiscovered names.
+
 - **Grid Layout:** A 3-column scrolling grid showing cards of discovered species.
     
-    - Each card features a round portrait of the species, its designated ID tag (e.g. `I-001`), and its common name.
-        
+    - Each card features a circular portrait (stylized if available, else the observation, else the category emoji), its ID tag (e.g. `No. 001`), common name, and scientific name. Locked cards use a dashed border + a CSS-silhouette emoji + "Oupptäckt".
+
     - **Grayed-out/Locked Slots:** Visual indicators showing undiscovered forms/stages. For example, if the user has unlocked _Nässelfjäril (Fullvuxen)_, display small sub-circles for _(Ägg)_, _(Larv)_, and _(Puppa)_ greyed-out with a padlock icon to encourage completion. **DISABLED in MVP** — no lock sub-slots rendered for any category. See ROADMAP.md §1 for re-enablement plan.
+
+- **Detail View (`SpeciesSheet`, `mode="view"`):** Tapping a card opens the same full-screen sheet used by the scanner, with the collapsible header tinted to the species colour (or slate-800 for locked cards, which show an "Oupptäckt art" placeholder). Unlocked cards reveal a delete (two-step confirm) + close action instead of save/discard.
         
 
 ## 5. PWA Configuration Requirements
