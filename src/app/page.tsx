@@ -23,7 +23,18 @@ interface CatalogRow {
   observed_at: string | null;
 }
 
-export default function CollectionPage() {
+export default async function CollectionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ cat?: string }>;
+}) {
+  const sp = await searchParams;
+  const raw = sp.cat;
+  const filter: SpeciesCategory | "ALL" =
+    raw && raw.length === 1 && /^[BVTSDGF]$/.test(raw)
+      ? (raw as SpeciesCategory)
+      : "ALL";
+
   const rows = db
     .prepare(
       `SELECT s.id AS species_id, s.name, s.scientific_name,
@@ -57,5 +68,5 @@ export default function CollectionPage() {
     };
   });
 
-  return <CollectionView discoveries={catalog} />;
+  return <CollectionView discoveries={catalog} filter={filter} />;
 }

@@ -1,9 +1,10 @@
 import { FaSeedling } from "react-icons/fa6";
+import { CategoryTabs } from "./CategoryTabs";
 
 export function Header({ collected, total }: { collected: number; total: number }) {
   return (
-    <header className="sticky top-0 z-10 shrink-0 bg-emerald-900 px-5 pb-4 pt-6 text-white">
-      <div className="flex items-center justify-between">
+    <header className="shrink-0 bg-emerald-900 text-white">
+      <div className="flex items-center justify-between px-5 pb-4 pt-6">
         <div className="flex items-center gap-2">
           <span className="text-2xl leading-none">🌲</span>
           <div>
@@ -22,6 +23,7 @@ export function Header({ collected, total }: { collected: number; total: number 
           </span>
         </div>
       </div>
+      <CategoryTabs />
     </header>
   );
 }

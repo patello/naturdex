@@ -7,21 +7,16 @@ import { SpeciesCard, type SpeciesCardData } from "./SpeciesCard";
 import { DetailSheet } from "./DetailSheet";
 import { ResetConfirmModal } from "./ResetConfirmModal";
 import type { SpeciesCategory } from "@/lib/species/lookup";
-import { CATEGORY_META, CATEGORY_ORDER } from "@/lib/species/categories";
 
-const FILTERS: { code: SpeciesCategory | "ALL"; label: string; emoji: string }[] = [
-  { code: "ALL", label: "Alla", emoji: "" },
-  ...CATEGORY_ORDER.map((c) => ({
-    code: c,
-    label: CATEGORY_META[c].label,
-    emoji: CATEGORY_META[c].emoji,
-  })),
-];
-
-export function CollectionView({ discoveries }: { discoveries: SpeciesCardData[] }) {
+export function CollectionView({
+  discoveries,
+  filter,
+}: {
+  discoveries: SpeciesCardData[];
+  filter: SpeciesCategory | "ALL";
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<SpeciesCategory | "ALL">("ALL");
   const [selected, setSelected] = useState<SpeciesCardData | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -73,23 +68,6 @@ export function CollectionView({ discoveries }: { discoveries: SpeciesCardData[]
           className="w-full rounded-2xl border border-white/40 bg-white/85 py-2.5 pl-10 pr-4 text-sm shadow-sm backdrop-blur-md transition placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600"
         />
         <FaMagnifyingGlass className="absolute left-3.5 top-3 text-sm text-slate-500" />
-      </div>
-
-      <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {FILTERS.map((f) => (
-          <button
-            key={f.code}
-            type="button"
-            onClick={() => setFilter(f.code)}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-sm transition ${
-              filter === f.code
-                ? "bg-emerald-800 text-white"
-                : "bg-white text-slate-700 hover:bg-slate-100"
-            }`}
-          >
-            {f.emoji ? `${f.emoji} ${f.label}` : f.label}
-          </button>
-        ))}
       </div>
 
       {filtered.length === 0 ? (
