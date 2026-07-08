@@ -59,7 +59,6 @@ export function SpeciesSheet({
 
   const meta = CATEGORY_META[data.category];
   const index = indexFromSpeciesId(data.speciesId);
-  const portrait = data.stylizedImageUrl ?? data.observedImageUrl;
   const icon = data.stylizedImageUrl;
 
   const mystery = phase !== "open";
@@ -243,19 +242,6 @@ export function SpeciesSheet({
               mystery ? "pointer-events-none select-none blur-[2.5px]" : ""
             }`}
           >
-            {portrait && (
-              <div className="overflow-hidden rounded-2xl border border-slate-100 bg-slate-100 shadow-sm">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={portrait}
-                  alt={data.name}
-                  className={`mx-auto max-h-56 ${
-                    data.stylizedImageUrl ? "object-contain p-2" : "object-cover"
-                  }`}
-                />
-              </div>
-            )}
-
             <div className="grid grid-cols-3 gap-3">
               <FactStat label="Kategori" value={meta.label} valueClass="text-emerald-800" />
               <FactStat
