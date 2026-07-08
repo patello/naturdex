@@ -1,25 +1,26 @@
 @import "tailwindcss";
 
 @theme {
-  --color-obsidian: #0b0f19;
-  --color-obsidian-800: #161b2c;
-  --color-obsidian-700: #1e2438;
-  --color-obsidian-600: #2a3150;
-  --color-neon: #10b981;
-  --color-neon-300: #34d399;
-  --color-neon-700: #047857;
-  --color-destructive: #f87171;
-  --color-destructive-700: #b91c1c;
-  --color-slate-deep: #1e293b;
+  --color-page: #0f172a;
+  --color-canvas: #e2e7e2;
+  --color-paper: #ffffff;
 
-  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  --color-ink: #1e293b;
+  --color-ink-muted: #64748b;
+
+  --color-destructive: #dc2626;
+  --color-destructive-600: #dc2626;
+  --color-destructive-700: #b91c1c;
+
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 html,
 body {
-  background: var(--color-obsidian);
-  color: #f8fafc;
+  background: var(--color-page);
+  color: var(--color-ink);
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -30,8 +31,29 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+.serif-title {
+  font-family: var(--font-serif);
+}
+
+.silhouette {
+  filter: brightness(0) saturate(100%);
+  transition: filter 0.5s ease-out;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
   }
 }

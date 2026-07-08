@@ -2,33 +2,38 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { FaMagnifyingGlass, FaArrowRotateLeft } from "react-icons/fa6";
 import { SpeciesCard, type SpeciesCardData } from "./SpeciesCard";
 import { DetailSheet } from "./DetailSheet";
+import { ResetConfirmModal } from "./ResetConfirmModal";
 import type { SpeciesCategory } from "@/lib/species/lookup";
+import { CATEGORY_META, CATEGORY_ORDER } from "@/lib/species/categories";
 
-const CATEGORIES: { code: SpeciesCategory | "ALL"; label: string }[] = [
-  { code: "ALL", label: "Alla" },
-  { code: "I", label: "Insekter" },
-  { code: "V", label: "Växter" },
-  { code: "T", label: "Träd" },
-  { code: "S", label: "Svampar" },
-  { code: "B", label: "Fåglar" },
-  { code: "D", label: "Däggdjur" },
-  { code: "G", label: "Groddjur" },
-  { code: "F", label: "Fiskar" },
+const FILTERS: { code: SpeciesCategory | "ALL"; label: string; emoji: string }[] = [
+  { code: "ALL", label: "Alla", emoji: "" },
+  ...CATEGORY_ORDER.map((c) => ({
+    code: c,
+    label: CATEGORY_META[c].label,
+    emoji: CATEGORY_META[c].emoji,
+  })),
 ];
 
 export function CollectionView({ discoveries }: { discoveries: SpeciesCardData[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<SpeciesCategory | "ALL">("ALL");
-  const [selectedDiscovery, setSelectedDiscovery] = useState<SpeciesCardData | null>(null);
+  const [selected, setSelected] = useState<SpeciesCardData | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return discoveries.filter((d) => {
       if (filter !== "ALL" && d.category !== filter) return false;
       if (!q) return true;
+      // Searching hides locked cards (prevents accidental name reveal).
+      if (d.locked) return false;
       return (
         d.name.toLowerCase().includes(q) ||
         d.scientificName.toLowerCase().includes(q)
@@ -37,70 +42,104 @@ export function CollectionView({ discoveries }: { discoveries: SpeciesCardData[]
   }, [discoveries, query, filter]);
 
   function handleDeleteSuccess() {
-    setSelectedDiscovery(null);
+    setSelected(null);
     router.refresh();
   }
 
-  return (
-    <div className="mx-auto w-full max-w-md px-3 pb-4 pt-3">
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Sök arter…"
-        className="w-full rounded-lg border border-white/10 bg-obsidian-800 px-3 py-2 text-sm placeholder:text-slate-500 focus:border-neon focus:outline-none"
-      />
+  async function handleReset() {
+    setResetting(true);
+    setResetError(null);
+    try {
+      const res = await fetch("/api/discoveries", { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Nollställning misslyckades.");
+      setResetOpen(false);
+      router.refresh();
+    } catch (err) {
+      setResetError(err instanceof Error ? err.message : "Nätverksfel");
+    } finally {
+      setResetting(false);
+    }
+  }
 
-      <div className="-mx-3 mt-3 flex gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {CATEGORIES.map((c) => (
+  return (
+    <div className="space-y-4 p-4">
+      <div className="relative">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Sök djur, fåglar, växter..."
+          className="w-full rounded-2xl border border-white/40 bg-white/85 py-2.5 pl-10 pr-4 text-sm shadow-sm backdrop-blur-md transition placeholder:text-slate-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        />
+        <FaMagnifyingGlass className="absolute left-3.5 top-3 text-sm text-slate-500" />
+      </div>
+
+      <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {FILTERS.map((f) => (
           <button
-            key={c.code}
+            key={f.code}
             type="button"
-            onClick={() => setFilter(c.code)}
-            className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              filter === c.code
-                ? "bg-neon text-obsidian"
-                : "bg-obsidian-800 text-slate-400 hover:bg-obsidian-700"
+            onClick={() => setFilter(f.code)}
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-sm transition ${
+              filter === f.code
+                ? "bg-emerald-800 text-white"
+                : "bg-white text-slate-700 hover:bg-slate-100"
             }`}
           >
-            {c.label}
+            {f.emoji ? `${f.emoji} ${f.label}` : f.label}
           </button>
         ))}
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState totalCount={discoveries.length} />
+        <EmptyState hasAny={discoveries.length > 0} />
       ) : (
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-3">
           {filtered.map((d) => (
-            <SpeciesCard
-              key={d.discoveryId}
-              data={d}
-              onClick={() => setSelectedDiscovery(d)}
-            />
+            <SpeciesCard key={d.speciesId} data={d} onClick={() => setSelected(d)} />
           ))}
         </div>
       )}
 
-      {selectedDiscovery && (
+      <div className="pb-2 pt-6 text-center">
+        <button
+          type="button"
+          onClick={() => setResetOpen(true)}
+          className="mx-auto flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition hover:text-red-600"
+        >
+          <FaArrowRotateLeft /> Nollställ min samling
+        </button>
+      </div>
+
+      {resetError && (
+        <p className="text-center text-xs text-red-600">{resetError}</p>
+      )}
+
+      {selected && (
         <DetailSheet
-          discovery={selectedDiscovery}
-          onClose={() => setSelectedDiscovery(null)}
+          discovery={selected}
+          onClose={() => setSelected(null)}
           onDeleteSuccess={handleDeleteSuccess}
         />
       )}
+
+      <ResetConfirmModal
+        open={resetOpen}
+        onCancel={() => setResetOpen(false)}
+        onConfirm={handleReset}
+        resetting={resetting}
+      />
     </div>
   );
 }
 
-function EmptyState({ totalCount }: { totalCount: number }) {
+function EmptyState({ hasAny }: { hasAny: boolean }) {
   return (
     <div className="mt-12 flex flex-col items-center justify-center gap-2 text-center text-slate-500">
-      <div className="text-5xl opacity-40">🎒</div>
+      <div className="text-5xl opacity-40">🔍</div>
       <p className="text-sm">
-        {totalCount === 0
-          ? "Din samling är tom. Gå till skannern och fotografera din första art!"
-          : "Inga träffar för denna sökning."}
+        {hasAny ? "Inga träffar för denna sökning." : "Inga arter hittades."}
       </p>
     </div>
   );

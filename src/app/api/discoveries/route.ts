@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
 import { saveUploadedImage, validateImage } from "@/lib/upload";
 import { identifySpeciesFromImage } from "@/lib/ai/identify";
 import { stylizePortrait } from "@/lib/ai/stylize";
@@ -11,6 +12,21 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const deleteAllDiscoveries = db.prepare(`DELETE FROM discoveries`);
+
+/**
+ * "Nollställ samling" — remove every discovery row. Species rows are kept so
+ * the catalog (and locked slots) remain intact; only the user's observations are
+ * cleared. Image files become orphans (sweeper tracked in ROADMAP).
+ */
+export async function DELETE() {
+  const result = deleteAllDiscoveries.run();
+  return NextResponse.json({
+    ok: true,
+    deleted: result.changes,
+  });
+}
 
 function parseCoord(value: FormDataEntryValue | null): number | null {
   if (typeof value !== "string") return null;

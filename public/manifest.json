@@ -4,8 +4,8 @@
   "description": "Fotografera, identifiera och samla arter i den svenska naturen.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0B0F19",
-  "theme_color": "#10B981",
+  "background_color": "#e2e7e2",
+  "theme_color": "#064e3b",
   "orientation": "portrait-primary",
   "categories": ["nature", "education", "lifestyle"],
   "icons": [

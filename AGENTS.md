@@ -10,7 +10,7 @@ You are an expert full-stack Next.js engineer and DevOps automation agent. Your 
 ## 2. Rigid Tech Stack Specifications
 You must strictly adhere to these dependencies. DO NOT substitute them under any circumstances:
 - **Framework:** Next.js (App Router, current stable version), TypeScript.
-- **Styling:** Tailwind CSS. Styling must match a dark sci-fi theme (Obsidian/Slate base `#0B0F19`, Neon Green accents `#10B981`).
+- **Styling:** Tailwind CSS. Styling must match the light "Naturalist field codex" theme (App Canvas `#e2e7e2`, Emerald-900 header band `#064e3b`, Emerald-800 primary accent `#065f46`, Orange-500 brand accent `#f97316`). Typography: Plus Jakarta Sans (body) + Playfair Display (serif titles), loaded via `next/font/google`. Icons: `react-icons` (FontAwesome set), bundled locally — do NOT use a CDN `<link>` (breaks PWA offline).
 - **Database Engine:** SQLite via `better-sqlite3`.
   - *Constraint:* DO NOT install Prisma, Drizzle, TypeORM, or Mongoose. Write raw SQL queries using the database schemas provided in the design spec.
   - *VPS Note:* You may need to run `sudo apt-get install -y build-essential` if native compilation for `better-sqlite3` fails.

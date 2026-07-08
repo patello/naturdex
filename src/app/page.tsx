@@ -6,11 +6,7 @@ import type { SpeciesCategory } from "@/lib/species/lookup";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-interface DiscoveryRow {
-  id: string;
-  observed_image_path: string;
-  stylized_image_path: string | null;
-  observed_at: string;
+interface CatalogRow {
   species_id: string;
   name: string;
   scientific_name: string;
@@ -21,38 +17,45 @@ interface DiscoveryRow {
   distribution: string | null;
   history: string | null;
   fun_fact: string;
+  discovery_id: string | null;
+  observed_image_path: string | null;
+  stylized_image_path: string | null;
+  observed_at: string | null;
 }
 
 export default function CollectionPage() {
   const rows = db
     .prepare(
-      `SELECT d.id, d.observed_image_path, d.stylized_image_path, d.observed_at,
-              s.id AS species_id, s.name, s.scientific_name,
+      `SELECT s.id AS species_id, s.name, s.scientific_name,
               s.category, s.rarity_tier, s.tags,
-              s.description, s.distribution, s.history, s.fun_fact
-         FROM discoveries d
-         JOIN species s ON d.species_id = s.id
-         ORDER BY d.observed_at DESC`,
+              s.description, s.distribution, s.history, s.fun_fact,
+              d.id AS discovery_id, d.observed_image_path, d.stylized_image_path, d.observed_at
+         FROM species s
+         LEFT JOIN discoveries d ON d.species_id = s.id
+         ORDER BY s.id`,
     )
-    .all() as DiscoveryRow[];
+    .all() as CatalogRow[];
 
-  const discoveries: SpeciesCardData[] = rows.map((r) => ({
-    discoveryId: r.id,
-    speciesId: r.species_id,
-    name: r.name,
-    scientificName: r.scientific_name,
-    category: r.category,
-    rarityTier: r.rarity_tier,
-    imageUrl: r.stylized_image_path ?? r.observed_image_path,
-    observedImageUrl: r.observed_image_path,
-    stylizedImageUrl: r.stylized_image_path,
-    observedAt: r.observed_at,
-    tags: r.tags ? (JSON.parse(r.tags) as string[]) : null,
-    description: r.description,
-    distribution: r.distribution,
-    history: r.history,
-    funFact: r.fun_fact,
-  }));
+  const catalog: SpeciesCardData[] = rows.map((r) => {
+    const discovered = r.discovery_id !== null;
+    return {
+      speciesId: r.species_id,
+      category: r.category,
+      rarityTier: r.rarity_tier,
+      name: r.name,
+      scientificName: r.scientific_name,
+      description: r.description,
+      distribution: r.distribution,
+      history: r.history,
+      funFact: r.fun_fact,
+      tags: r.tags ? (JSON.parse(r.tags) as string[]) : null,
+      discoveryId: r.discovery_id,
+      observedImageUrl: r.observed_image_path,
+      stylizedImageUrl: r.stylized_image_path,
+      observedAt: r.observed_at,
+      locked: !discovered,
+    };
+  });
 
-  return <CollectionView discoveries={discoveries} />;
+  return <CollectionView discoveries={catalog} />;
 }

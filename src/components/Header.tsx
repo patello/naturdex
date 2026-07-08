@@ -1,23 +1,24 @@
-const SWEDISH_SPECIES_TOTAL = 60000;
+import { FaSeedling } from "react-icons/fa6";
 
-export function Header({ collectionCount }: { collectionCount: number }) {
+export function Header({ collected, total }: { collected: number; total: number }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-white/5 bg-obsidian/95 backdrop-blur supports-[backdrop-filter]:bg-obsidian/80">
-      <div className="mx-auto flex max-w-md items-center justify-between px-4 py-3">
+    <header className="sticky top-0 z-10 shrink-0 bg-emerald-900 px-5 pb-4 pt-6 text-white">
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-lg font-bold tracking-tight text-neon">◈</span>
-          <h1 className="text-base font-semibold tracking-tight">
-            Natur<span className="text-neon">Dex</span>
-          </h1>
+          <span className="text-2xl leading-none">🌲</span>
+          <div>
+            <h1 className="flex items-center text-lg font-extrabold tracking-tight">
+              Natur<span className="text-orange-500">Dex</span>
+            </h1>
+            <p className="text-[10px] uppercase tracking-widest text-emerald-100">
+              Svensk Artidentifierare
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-3 text-xs text-slate-400">
-          <span className="flex items-center gap-1">
-            <span className="inline-block size-1.5 animate-pulse rounded-full bg-neon" />
-            <span className="hidden xs:inline">GPS</span>
-          </span>
+        <div className="flex items-center gap-1.5 rounded-full border border-emerald-700/30 bg-emerald-950/40 px-3 py-1 text-xs font-semibold">
+          <FaSeedling className="text-orange-500" />
           <span className="tabular-nums">
-            <span className="text-neon-300">🏆</span> {collectionCount} /{" "}
-            {SWEDISH_SPECIES_TOTAL.toLocaleString("sv-SE")} arter
+            {collected} / {total}
           </span>
         </div>
       </div>

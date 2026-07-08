@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FaBolt, FaGear, FaRotate, FaCamera, FaImage } from "react-icons/fa6";
 
 interface ScannerCameraProps {
   onObservation: (blob: Blob) => void;
@@ -11,17 +12,22 @@ export function ScannerCamera({ onObservation, onError }: ScannerCameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const [cameraState, setCameraState] = useState<
-    "starting" | "live" | "denied"
-  >("starting");
+  const [cameraState, setCameraState] = useState<"starting" | "live" | "denied">(
+    "starting",
+  );
+  const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
 
   useEffect(() => {
     let cancelled = false;
 
     async function startCamera() {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
+          video: { facingMode },
           audio: false,
         });
         if (cancelled) {
@@ -54,7 +60,7 @@ export function ScannerCamera({ onObservation, onError }: ScannerCameraProps) {
         streamRef.current = null;
       }
     };
-  }, [onError]);
+  }, [facingMode, onError]);
 
   const observation = useCallback(() => {
     const video = videoRef.current;
@@ -70,6 +76,11 @@ export function ScannerCamera({ onObservation, onError }: ScannerCameraProps) {
     }, "image/jpeg", 0.92);
   }, [onObservation]);
 
+  function handleFlip() {
+    setFacingMode((f) => (f === "environment" ? "user" : "environment"));
+    setCameraState("starting");
+  }
+
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (file) onObservation(file);
@@ -77,23 +88,48 @@ export function ScannerCamera({ onObservation, onError }: ScannerCameraProps) {
   }
 
   return (
-    <div className="relative flex flex-1 flex-col overflow-hidden">
-      <div className="relative flex-1 overflow-hidden bg-black">
+    <div className="relative flex flex-1 flex-col overflow-hidden bg-black">
+      <div className="relative flex-1 overflow-hidden">
         <video
           ref={videoRef}
           playsInline
           muted
-          className={`size-full object-cover transition-opacity duration-300 ${cameraState === "live" ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${
+            cameraState === "live" ? "opacity-100" : "opacity-0"
+          }`}
         />
 
+        {/* Vignette */}
+        <div className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-t from-black/50 via-transparent to-black/35" />
+
+        {/* 3x3 rule-of-thirds grid */}
+        {cameraState === "live" && (
+          <div className="pointer-events-none absolute inset-0 z-10 opacity-20">
+            <div className="absolute inset-y-0 left-1/3 w-px bg-white" />
+            <div className="absolute inset-y-0 left-2/3 w-px bg-white" />
+            <div className="absolute inset-x-0 top-1/3 h-px bg-white" />
+            <div className="absolute inset-x-0 top-2/3 h-px bg-white" />
+          </div>
+        )}
+
+        {/* Focus reticle */}
+        {cameraState === "live" && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+            <div
+              className="size-20 animate-ping rounded-full border-2 border-yellow-400/50"
+              style={{ animationDuration: "3s" }}
+            />
+          </div>
+        )}
+
         {cameraState === "starting" && (
-          <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-500">
+          <div className="absolute inset-0 z-20 flex items-center justify-center text-sm text-slate-300">
             Startar kamera…
           </div>
         )}
 
         {cameraState === "denied" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-slate-400">
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 p-6 text-center text-slate-300">
             <span className="text-4xl opacity-50">📷</span>
             <p className="text-sm">
               Kamera otillgänglig. Ladda upp ett befintligt foto istället.
@@ -101,40 +137,53 @@ export function ScannerCamera({ onObservation, onError }: ScannerCameraProps) {
           </div>
         )}
 
+        {/* Top control strip */}
         {cameraState === "live" && (
-          <>
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="relative aspect-square w-3/4 max-w-xs">
-                <CornerBracket className="left-0 top-0 border-l-2 border-t-2" />
-                <CornerBracket className="right-0 top-0 border-r-2 border-t-2" />
-                <CornerBracket className="left-0 bottom-0 border-b-2 border-l-2" />
-                <CornerBracket className="right-0 bottom-0 border-b-2 border-r-2" />
-              </div>
-            </div>
-            <p className="pointer-events-none absolute inset-x-0 top-4 text-center font-mono text-[10px] uppercase tracking-widest text-neon-300/70">
-              Rikta mot en art
-            </p>
-          </>
+          <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-black/35 p-4 text-white">
+            <span className="font-mono text-xs tracking-wider">
+              <FaBolt className="mr-1.5 inline" />
+              HDR
+            </span>
+            <span className="rounded-full bg-black/60 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-emerald-400">
+              Kamera aktiv
+            </span>
+            <FaGear className="text-slate-300" />
+          </div>
         )}
-      </div>
 
-      <div className="flex items-center justify-between gap-4 border-t border-white/5 bg-obsidian px-8 py-4">
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="flex size-12 items-center justify-center rounded-full border border-white/10 bg-obsidian-800 text-slate-300 transition-colors hover:bg-obsidian-700"
-          aria-label="Välj befintligt foto"
-        >
-          🖼️
-        </button>
-        <button
-          type="button"
-          onClick={observation}
-          disabled={cameraState !== "live"}
-          className="size-16 rounded-full border-4 border-white bg-neon shadow-lg shadow-neon/30 transition-transform active:scale-95 disabled:opacity-30"
-          aria-label="Fotografera"
-        />
-        <div className="size-12" aria-hidden />
+        {/* Shutter floor */}
+        {cameraState === "live" && (
+          <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-between px-6 pb-6 pt-4">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex size-11 items-center justify-center rounded-full border border-white/25 bg-white/10 text-white transition hover:bg-white/20"
+              aria-label="Välj befintligt foto"
+            >
+              <FaImage className="text-lg" />
+            </button>
+
+            <button
+              type="button"
+              onClick={observation}
+              className="rounded-full border-4 border-white bg-transparent p-1.5 transition active:scale-95"
+              aria-label="Fotografera"
+            >
+              <div className="flex size-14 items-center justify-center rounded-full bg-white">
+                <FaCamera className="text-xl text-slate-800" />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleFlip}
+              className="flex size-11 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+              aria-label="Vänd kamera"
+            >
+              <FaRotate className="text-lg" />
+            </button>
+          </div>
+        )}
       </div>
 
       <input
@@ -145,14 +194,5 @@ export function ScannerCamera({ onObservation, onError }: ScannerCameraProps) {
         className="hidden"
       />
     </div>
-  );
-}
-
-function CornerBracket({ className }: { className: string }) {
-  return (
-    <span
-      className={`absolute size-8 border-neon ${className}`}
-      aria-hidden
-    />
   );
 }

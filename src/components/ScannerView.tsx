@@ -80,10 +80,9 @@ export function ScannerView() {
   async function handleDiscard() {
     if (result?.discovery.discoveryId) {
       try {
-        await fetch(
-          `/api/discoveries/${result.discovery.discoveryId}`,
-          { method: "DELETE" },
-        );
+        await fetch(`/api/discoveries/${result.discovery.discoveryId}`, {
+          method: "DELETE",
+        });
       } catch {
         /* swallow — best-effort cleanup */
       }
@@ -102,15 +101,18 @@ export function ScannerView() {
 
       {error && (
         <div className="pointer-events-none absolute inset-x-0 top-2 z-10 mx-auto max-w-md px-4">
-          <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-600">
             {error}
           </div>
         </div>
       )}
 
       {status === "processing" && (
-        <div className="absolute inset-0 z-30 flex flex-1 flex-col items-center justify-center gap-6 bg-obsidian/95 p-6 text-center backdrop-blur-sm">
-          <ProcessingSpinner progress={progress} />
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-black/85 p-6 text-center text-white backdrop-blur-sm">
+          <div className="size-16 animate-spin rounded-full border-4 border-emerald-500 border-t-transparent" />
+          <h3 className="mt-4 text-lg font-bold">GenAI Bildidentifiering</h3>
+          <p className="text-xs text-slate-400">Analyserar arter i bilden…</p>
+          <p className="font-mono text-[10px] text-emerald-400">{progress}%</p>
         </div>
       )}
 
@@ -122,45 +124,5 @@ export function ScannerView() {
         />
       )}
     </div>
-  );
-}
-
-function ProcessingSpinner({ progress }: { progress: number }) {
-  return (
-    <>
-      <div className="relative size-20">
-        <svg viewBox="0 0 80 80" className="size-full -rotate-90">
-          <circle
-            cx="40"
-            cy="40"
-            r="34"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="4"
-            className="text-obsidian-700"
-          />
-          <circle
-            cx="40"
-            cy="40"
-            r="34"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="4"
-            strokeDasharray={2 * Math.PI * 34}
-            strokeDashoffset={2 * Math.PI * 34 * (1 - progress / 100)}
-            className="text-neon transition-[stroke-dashoffset] duration-200"
-            strokeLinecap="round"
-          />
-        </svg>
-        <span className="absolute inset-0 flex items-center justify-center font-mono text-xs text-neon-300">
-          {progress}%
-        </span>
-      </div>
-      <div className="space-y-1 font-mono text-xs">
-        <p className="text-neon">[*] ANALYSERAR ART I FOTO…</p>
-        <p className="text-slate-500">[*] Kör LLM…</p>
-        <p className="text-slate-500">[*] Mappar biologiska data…</p>
-      </div>
-    </>
   );
 }

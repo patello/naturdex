@@ -206,15 +206,29 @@ The LLM does **not** assign species IDs. The backend resolves IDs deterministica
 
 ## 4. UI/UX Interface Specifications (Mobile-First)
 
-The design must fit mobile phone dimensions perfectly, omitting traditional browser frames when launched from the home screen. It uses a clean, dark "Sci-Fi Field Scanner" visual language:
+The design must fit mobile phone dimensions perfectly, omitting traditional browser frames when launched from the home screen. It uses a light "Naturalist field codex" visual language inspired by a classic field journal:
 
-- **Background:** Deep Obsidian/Slate Gray (`#0B0F19`)
-    
-- **Primary Accent:** Cyber/Neon Green (`#10B981` or `#34D399`) for actions and active states.
-    
-- **Secondary Accent:** Deep Blue/Slate for structural elements.
-    
-- **Warning/Destructive:** Pastel Red/Coral (`#F87171`) for cancellation or deletion.
+- **Page Backdrop (desktop gutters):** Deep Slate (`#0f172a`) — only visible outside the centered `max-w-md` app column on larger screens.
+
+- **App Canvas:** Soft pale green-gray (`#e2e7e2`) — the base surface of the app column.
+
+- **Header Band:** Emerald-900 (`#064e3b`) — the solid top brand strip.
+
+- **Primary Accent:** Emerald-800 (`#065f46`) for active states, filter pills, and primary actions.
+
+- **Brand Accent:** Orange-500 (`#f97316`) for the "Dex" wordmark segment and the seedling discovery indicator.
+
+- **Rarity Accent:** Amber-600 (`#d97706`) for rarity callouts.
+
+- **Cards:** White (`#ffffff`) with slate-100 (`#f1f5f9`) hairline borders.
+
+- **Text:** Slate-800 (`#1e293b`) primary, slate-500 (`#64748b`) muted.
+
+- **Warning/Destructive:** Red-600 (`#dc2626`) for cancellation or deletion.
+
+- **Typography:** Plus Jakarta Sans (body) + Playfair Display (display/serif titles).
+
+- **Icons:** `react-icons` (FontAwesome set) — bundled locally so the PWA stays offline-capable (no CDN).
     
 
 ### Component 1: The Global Header

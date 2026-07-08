@@ -2,39 +2,32 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { FaBookBookmark, FaCameraRetro } from "react-icons/fa6";
 
 const TABS = [
-  { href: "/scanner", label: "Skanna", icon: "📸" },
-  { href: "/", label: "Samling", icon: "🎒" },
+  { href: "/", label: "Samling", Icon: FaBookBookmark },
+  { href: "/scanner", label: "Kamera", Icon: FaCameraRetro },
 ] as const;
 
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav className="sticky bottom-0 z-20 border-t border-white/5 bg-obsidian/95 backdrop-blur supports-[backdrop-filter]:bg-obsidian/80">
-      <ul className="mx-auto flex max-w-md">
-        {TABS.map((tab) => {
-          const active =
-            tab.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(tab.href);
-          return (
-            <li key={tab.href} className="flex-1">
-              <Link
-                href={tab.href}
-                className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] transition-colors ${
-                  active
-                    ? "text-neon"
-                    : "text-slate-500 hover:text-slate-300"
-                }`}
-              >
-                <span className="text-xl leading-none">{tab.icon}</span>
-                <span>{tab.label}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+    <nav className="sticky bottom-0 z-10 flex h-16 shrink-0 items-center justify-around border-t border-slate-200 bg-white/95 backdrop-blur-md">
+      {TABS.map(({ href, label, Icon }) => {
+        const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            className={`flex h-full flex-1 flex-col items-center justify-center transition ${
+              active ? "text-emerald-800" : "text-slate-400 hover:text-emerald-800"
+            }`}
+          >
+            <Icon className="mb-1 text-xl" />
+            <span className="text-[10px] font-bold">{label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }
