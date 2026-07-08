@@ -7,7 +7,12 @@ export interface SpeciesCardData {
   scientificName: string;
   category: SpeciesCategory;
   rarityTier: string;
+  /** Display image — prefers stylized portrait when available. */
   imageUrl: string;
+  /** Original user-observed photo. */
+  observedImageUrl: string;
+  /** Transparent-background stylized portrait, if generated. */
+  stylizedImageUrl: string | null;
   observedAt: string;
   tags: string[] | null;
   description: string;
@@ -51,12 +56,20 @@ export function SpeciesCard({
       <article
         className={`relative flex flex-1 flex-col overflow-hidden rounded-lg border-2 bg-obsidian-800 ${rarityClass}`}
       >
-        <div className="aspect-square w-full overflow-hidden bg-obsidian-700">
+        <div
+          className={`aspect-square w-full overflow-hidden ${
+            data.stylizedImageUrl
+              ? "bg-gradient-to-b from-obsidian-700 to-obsidian-900"
+              : "bg-obsidian-700"
+          }`}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={data.imageUrl}
             alt={data.name}
-            className="size-full object-cover"
+            className={`size-full ${
+              data.stylizedImageUrl ? "object-contain p-1.5" : "object-cover"
+            }`}
             loading="lazy"
           />
         </div>

@@ -28,6 +28,7 @@ The following variables MUST be defined in `.env.local` (never committed). Code 
 - `OPENAI_MODEL` — Model identifier, e.g. `gemini-2.0-flash-exp` for the default multimodal vision path.
 - `DB_PATH` — SQLite file location. Defaults to `./naturdex.db` if unset.
 - `UPLOAD_DIR` — Filesystem path for observed images. Defaults to `./public/uploads`.
+- `STYLIZED_DIR` — Filesystem path for transparent-background stylized portraits (WebP). Defaults to `./public/stylized`.
 
 ## 4. Mandatory Directory Structure
 Maintain a clean Next.js architecture layout:

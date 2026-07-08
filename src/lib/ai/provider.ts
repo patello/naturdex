@@ -24,7 +24,19 @@ function requireEnv(name: string): string {
   return value;
 }
 
-export function getModel() {
+export interface ProviderConfig {
+  baseURL: string;
+  apiKey: string;
+  modelId: string;
+  headers: Record<string, string>;
+}
+
+/**
+ * Resolved provider configuration. Used by `getModel` (AI SDK path) and by
+ * callers that need raw HTTP access (e.g. image-editing chat completions on
+ * OpenRouter, which the AI SDK does not model directly).
+ */
+export function getProviderConfig(): ProviderConfig {
   const baseURL = requireEnv("OPENAI_BASE_URL");
   const apiKey = requireEnv("OPENAI_API_KEY");
   const modelId = process.env.OPENAI_MODEL ?? "google/gemini-2.0-flash-exp:free";
@@ -34,6 +46,11 @@ export function getModel() {
   if (process.env.APP_URL) headers["HTTP-Referer"] = process.env.APP_URL;
   if (process.env.APP_NAME) headers["X-Title"] = process.env.APP_NAME;
 
+  return { baseURL, apiKey, modelId, headers };
+}
+
+export function getModel() {
+  const { baseURL, apiKey, modelId, headers } = getProviderConfig();
   const provider = createOpenAI({ baseURL, apiKey, headers });
   return provider(modelId);
 }

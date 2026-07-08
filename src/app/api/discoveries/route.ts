@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { saveUploadedImage, validateImage } from "@/lib/upload";
 import { identifySpeciesFromImage } from "@/lib/ai/identify";
+import { stylizePortrait } from "@/lib/ai/stylize";
 import { resolveSpeciesId } from "@/lib/species/lookup";
-import { createDiscovery } from "@/lib/discoveries";
+import {
+  createDiscovery,
+  getStylizedPathForSpecies,
+  setStylizedPathForSpecies,
+} from "@/lib/discoveries";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,6 +75,13 @@ export async function POST(req: Request) {
       longitude,
     });
 
+    const stylized = await runStylization(
+      lookup.id,
+      extraction.scientificName,
+      uploaded.optimizedBuffer,
+      uploaded.mimeType,
+    );
+
     return NextResponse.json({
       discovery,
       species: {
@@ -89,6 +101,7 @@ export async function POST(req: Request) {
         mimeType: uploaded.mimeType,
         size: uploaded.size,
       },
+      stylized,
       idResolution: lookup,
       model: process.env.OPENAI_MODEL ?? "(unset)",
     });
@@ -97,5 +110,35 @@ export async function POST(req: Request) {
       { error: err instanceof Error ? err.message : "Identification failed." },
       { status: 500 },
     );
+  }
+}
+
+/**
+ * Best-effort stylized-portrait generation (ROADMAP §3). Hits the species-level
+ * cache first; on a miss, runs the white→black→matte pipeline and persists the
+ * result. Any failure is swallowed and reported as `{ ok: false }` so the
+ * discovery itself still succeeds — stylization can be retried later.
+ */
+async function runStylization(
+  speciesId: string,
+  scientificName: string,
+  imageBuffer: Buffer,
+  mimeType: string,
+): Promise<{ ok: boolean; url: string | null; error?: string }> {
+  const cached = getStylizedPathForSpecies(speciesId);
+  if (cached) {
+    return { ok: true, url: cached };
+  }
+
+  try {
+    const result = await stylizePortrait(imageBuffer, mimeType, scientificName);
+    setStylizedPathForSpecies(speciesId, result.publicUrl);
+    return { ok: true, url: result.publicUrl };
+  } catch (err) {
+    return {
+      ok: false,
+      url: null,
+      error: err instanceof Error ? err.message : "Stylization failed.",
+    };
   }
 }

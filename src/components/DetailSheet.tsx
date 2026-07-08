@@ -75,8 +75,8 @@ export function DetailSheet({
         <div className="flex gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={discovery.imageUrl}
-            alt={discovery.name}
+            src={discovery.observedImageUrl}
+            alt={`Fotka av ${discovery.name}`}
             className="size-20 shrink-0 rounded-lg border border-white/10 bg-obsidian-700 object-cover"
           />
           <div className="min-w-0 flex-1">
@@ -91,6 +91,17 @@ export function DetailSheet({
             </p>
           </div>
         </div>
+
+        {discovery.stylizedImageUrl && (
+          <div className="mt-4 overflow-hidden rounded-xl border border-neon/20 bg-gradient-to-b from-obsidian-700 to-obsidian-900">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={discovery.stylizedImageUrl}
+              alt={`Porträtt av ${discovery.name}`}
+              className="mx-auto max-h-64 object-contain p-2"
+            />
+          </div>
+        )}
 
         <dl className="mt-4 space-y-3 text-sm">
           <Field label="Beskrivning">{discovery.description}</Field>

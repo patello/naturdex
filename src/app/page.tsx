@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 interface DiscoveryRow {
   id: string;
   observed_image_path: string;
+  stylized_image_path: string | null;
   observed_at: string;
   species_id: string;
   name: string;
@@ -25,7 +26,7 @@ interface DiscoveryRow {
 export default function CollectionPage() {
   const rows = db
     .prepare(
-      `SELECT d.id, d.observed_image_path, d.observed_at,
+      `SELECT d.id, d.observed_image_path, d.stylized_image_path, d.observed_at,
               s.id AS species_id, s.name, s.scientific_name,
               s.category, s.rarity_tier, s.tags,
               s.description, s.distribution, s.history, s.fun_fact
@@ -42,7 +43,9 @@ export default function CollectionPage() {
     scientificName: r.scientific_name,
     category: r.category,
     rarityTier: r.rarity_tier,
-    imageUrl: r.observed_image_path,
+    imageUrl: r.stylized_image_path ?? r.observed_image_path,
+    observedImageUrl: r.observed_image_path,
+    stylizedImageUrl: r.stylized_image_path,
     observedAt: r.observed_at,
     tags: r.tags ? (JSON.parse(r.tags) as string[]) : null,
     description: r.description,

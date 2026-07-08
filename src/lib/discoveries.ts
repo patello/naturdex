@@ -23,6 +23,14 @@ const upsertDiscovery = db.prepare(`
   RETURNING id, observed_at
 `);
 
+const selectDiscoveryBySpecies = db.prepare(`
+  SELECT id, stylized_image_path FROM discoveries WHERE species_id = ?
+`);
+
+const updateStylizedImage = db.prepare(`
+  UPDATE discoveries SET stylized_image_path = ? WHERE species_id = ?
+`);
+
 export interface CreateDiscoveryInput {
   extraction: SpeciesExtraction;
   lookup: SpeciesLookupResult;
@@ -86,4 +94,28 @@ export function createDiscovery(input: CreateDiscoveryInput): CreatedDiscovery {
       observedAt: row.observed_at,
     };
   })();
+}
+
+/**
+ * Cache lookup for the stylized-portrait pipeline (ROADMAP §3 step 2).
+ * MVP dedup means one discovery row per species (stage=NULL, form='Normal'),
+ * so a species_id lookup is the canonical cache key. Returns the public URL
+ * of an existing stylized portrait, or null when one must be generated.
+ */
+export function getStylizedPathForSpecies(speciesId: string): string | null {
+  const row = selectDiscoveryBySpecies.get(speciesId) as
+    | { stylized_image_path: string | null }
+    | undefined;
+  return row?.stylized_image_path ?? null;
+}
+
+/**
+ * Persist a freshly generated stylized portrait URL against every discovery
+ * row for this species (one row in MVP; future-proof for stages/forms).
+ */
+export function setStylizedPathForSpecies(
+  speciesId: string,
+  publicUrl: string,
+): void {
+  updateStylizedImage.run(publicUrl, speciesId);
 }
