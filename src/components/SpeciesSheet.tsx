@@ -60,6 +60,7 @@ export function SpeciesSheet({
   const meta = CATEGORY_META[data.category];
   const index = indexFromSpeciesId(data.speciesId);
   const portrait = data.stylizedImageUrl ?? data.observedImageUrl;
+  const icon = data.stylizedImageUrl;
 
   const mystery = phase !== "open";
   const lockedView = mode === "view" && data.locked;
@@ -130,6 +131,7 @@ export function SpeciesSheet({
       <Toast
         show={toast}
         emoji={meta.emoji}
+        portrait={data.stylizedImageUrl ?? undefined}
         message={`${data.name} registrerad i din NaturDex!`}
       />
 
@@ -163,13 +165,22 @@ export function SpeciesSheet({
           className="ss-emoji-box absolute z-10 flex items-center justify-center"
           style={emojiBoxStyle}
         >
-          <span
-            className={`ss-emoji select-none ${collapsed ? "text-3xl" : "text-5xl"} ${
-              hideIdentity ? "silhouette" : ""
-            } ${mystery ? "animate-pulse" : ""}`}
-          >
-            {meta.emoji}
-          </span>
+          {icon && !hideIdentity ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={icon}
+              alt={data.name}
+              className="size-full object-contain"
+            />
+          ) : (
+            <span
+              className={`ss-emoji select-none ${collapsed ? "text-3xl" : "text-5xl"} ${
+                hideIdentity ? "silhouette" : ""
+              } ${mystery ? "animate-pulse" : ""}`}
+            >
+              {meta.emoji}
+            </span>
+          )}
         </div>
 
         <div

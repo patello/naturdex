@@ -28,6 +28,7 @@ export interface IdentificationResult {
     tags: string[];
   };
   image: { url: string; mimeType: string; size: number };
+  stylized?: { ok: boolean; url: string | null; error?: string };
 }
 
 function resultToSheetData(result: IdentificationResult): SpeciesCardData {
@@ -45,7 +46,7 @@ function resultToSheetData(result: IdentificationResult): SpeciesCardData {
     tags: species.tags,
     discoveryId: discovery.discoveryId,
     observedImageUrl: image.url,
-    stylizedImageUrl: null,
+    stylizedImageUrl: result.stylized?.url ?? null,
     observedAt: discovery.observedAt,
     locked: false,
   };

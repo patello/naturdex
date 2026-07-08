@@ -3,10 +3,12 @@
 export function Toast({
   show,
   emoji,
+  portrait,
   message,
 }: {
   show: boolean;
   emoji: string;
+  portrait?: string;
   message: string;
 }) {
   return (
@@ -15,8 +17,13 @@ export function Toast({
         show ? "translate-y-0 opacity-100" : "-translate-y-28 opacity-0"
       }`}
     >
-      <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-700 text-xl">
-        {emoji}
+      <div className="flex size-9 items-center justify-center overflow-hidden rounded-xl bg-emerald-700 text-xl">
+        {portrait ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={portrait} alt="" className="size-full object-contain" />
+        ) : (
+          emoji
+        )}
       </div>
       <div>
         <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
