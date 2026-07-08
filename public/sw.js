@@ -8,7 +8,7 @@
  *   - Network-only for /api/* and POST/PUT/DELETE.
  */
 
-const VERSION = "v2";
+const VERSION = "v3";
 const APP_SHELL_CACHE = `naturdex-shell-${VERSION}`;
 const RUNTIME_CACHE = `naturdex-runtime-${VERSION}`;
 
