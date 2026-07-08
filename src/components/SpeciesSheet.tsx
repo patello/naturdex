@@ -68,6 +68,7 @@ export function SpeciesSheet({
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    if (headerRef.current) headerRef.current.style.setProperty("--ss-t", "0");
   }, [phase]);
 
   function handleReveal() {
@@ -86,13 +87,14 @@ export function SpeciesSheet({
     const scroller = scrollRef.current;
     const header = headerRef.current;
     if (!scroller || !header) return;
+    let scrollTop = scroller.scrollTop;
     if (mystery || lockedView) {
-      if (scroller.scrollTop > 0) scroller.scrollTop = 0;
-      return;
+      if (scrollTop > 0) scroller.scrollTop = 0;
+      scrollTop = 0;
     }
-    const scrollTop = scroller.scrollTop;
-    header.style.height = `${Math.max(90, 320 - scrollTop)}px`;
-    setCollapsed(scrollTop > 60);
+    const t = Math.min(1, Math.max(0, scrollTop / 230));
+    header.style.setProperty("--ss-t", t.toFixed(4));
+    setCollapsed(scrollTop > 115);
   }
 
   async function handleDelete() {
@@ -116,14 +118,6 @@ export function SpeciesSheet({
       setConfirmDelete(false);
     }
   }
-
-  const emojiBoxStyle: React.CSSProperties = collapsed
-    ? { top: "18px", left: "calc(100% - 72px)", transform: "translateX(0)", width: "54px", height: "54px" }
-    : { top: "108px", left: "50%", transform: "translateX(-50%)", width: "200px", height: "200px" };
-
-  const textBoxStyle: React.CSSProperties = collapsed
-    ? { top: "16px", left: "60px", transform: "translateX(0)", width: "calc(100% - 140px)", textAlign: "left" }
-    : { top: "36px", left: "50%", transform: "translateX(-50%)", width: "88%", textAlign: "center" };
 
   return (
     <div className="absolute inset-0 z-40 flex flex-col bg-white">
@@ -149,7 +143,6 @@ export function SpeciesSheet({
         className={`ss-header absolute inset-x-0 top-0 z-30 overflow-hidden text-white ${headerBg} ${
           collapsed ? "ss-collapsed" : ""
         }`}
-        style={{ height: 320 }}
       >
         <button
           type="button"
@@ -160,10 +153,7 @@ export function SpeciesSheet({
           <FaArrowLeft className="text-sm" />
         </button>
 
-        <div
-          className="ss-emoji-box absolute z-10 flex items-center justify-center"
-          style={emojiBoxStyle}
-        >
+        <div className="ss-emoji-box absolute z-10 flex items-center justify-center">
           {icon && !hideIdentity ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
@@ -173,7 +163,7 @@ export function SpeciesSheet({
             />
           ) : (
             <span
-              className={`ss-emoji select-none ${collapsed ? "text-3xl" : "text-8xl"} ${
+              className={`ss-emoji select-none ${
                 hideIdentity ? "silhouette" : ""
               } ${mystery ? "animate-pulse" : ""}`}
             >
@@ -183,23 +173,20 @@ export function SpeciesSheet({
         </div>
 
         <div
-          className="ss-text-box absolute z-10 flex flex-col justify-center"
-          style={textBoxStyle}
+          className={`ss-text-box absolute z-10 flex flex-col justify-center ${
+            collapsed ? "text-left" : "text-center"
+          }`}
         >
           <span className="w-max rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold tracking-widest">
             {index}
           </span>
-          <h2
-            className={`mt-1 truncate font-extrabold tracking-tight ${
-              collapsed ? "text-xl" : "text-3xl"
-            }`}
-          >
+          <h2 className="ss-title mt-1 truncate font-extrabold tracking-tight">
             {hideIdentity ? "???" : data.name}
           </h2>
           <p
-            className={`mt-0.5 truncate italic ${
-              collapsed ? "text-xs" : "text-xs"
-            } ${mystery ? "font-extrabold text-amber-300 animate-pulse" : "opacity-90"}`}
+            className={`mt-0.5 truncate text-xs italic ${
+              mystery ? "font-extrabold text-amber-300 animate-pulse" : "opacity-90"
+            }`}
           >
             {mystery
               ? "Tryck var som helst för att identifiera"
@@ -223,7 +210,7 @@ export function SpeciesSheet({
         onScroll={handleScroll}
         className="relative z-10 flex-1 space-y-5 overflow-y-auto bg-slate-50 px-6 pb-6"
       >
-        {/* Reserves the expanded header's 280px footprint */}
+        {/* Reserves the expanded header's 320px footprint */}
         <div className="h-[320px] w-full shrink-0" />
 
         {lockedView ? (
