@@ -65,10 +65,10 @@ export default function RootLayout({
       lang="sv"
       className={`${jakarta.variable} ${playfair.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-100dvh justify-center bg-page">
-        <div className="relative flex w-full max-w-md flex-col bg-canvas text-ink shadow-2xl">
+      <body className="flex h-dvh justify-center overflow-hidden bg-page">
+        <div className="relative flex h-full w-full max-w-md flex-col overflow-hidden bg-canvas text-ink shadow-2xl">
           <Header collected={collected} total={total} />
-          <main className="flex flex-1 flex-col">{children}</main>
+          <main className="flex flex-1 flex-col overflow-y-auto">{children}</main>
           <BottomNav />
           <ServiceWorkerRegistration />
         </div>
