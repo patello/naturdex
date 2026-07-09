@@ -154,18 +154,20 @@ export function SpeciesSheet({
         </button>
 
         <div className="ss-emoji-box absolute z-10 flex items-center justify-center">
-          {icon && !hideIdentity ? (
+          {icon ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={icon}
               alt={data.name}
-              className="size-full object-contain"
+              className={`size-full object-contain ${hideIdentity ? "silhouette" : ""} ${
+                mystery ? "animate-pulse" : ""
+              }`}
             />
           ) : (
             <span
-              className={`ss-emoji select-none ${
-                hideIdentity ? "silhouette" : ""
-              } ${mystery ? "animate-pulse" : ""}`}
+              className={`ss-emoji select-none ${hideIdentity ? "silhouette" : ""} ${
+                mystery ? "animate-pulse" : ""
+              }`}
             >
               {meta.emoji}
             </span>

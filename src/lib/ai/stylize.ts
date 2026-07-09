@@ -23,9 +23,10 @@ export const WHITE_BG_PROMPT = (scientificName: string) =>
   `Identify the organism (${scientificName}) in the uploaded image. Select the sharpest input, or seamlessly blend the best details from multiple images, ensuring the final subject is crisp, high-resolution, and in sharp focus. Completely remove the original background and natural environment, as well as fingers or other objects obstructing the view. Isolate the subject and place it on a solid, pure white background. Retain subtle, realistic contact shadows beneath the subject to preserve depth, while leaving the subject's original colors, textures, and physical features entirely unaltered.`;
 
 export const BLACK_BG_PROMPT =
-  "Convert ONLY the pure white background to pure black (RGB 0,0,0). The subject MUST remain pixel-identical to the input — same position, same size, same colors, same textures, same lighting, same contact shadows, same exposure. Do not move, resize, rotate, recolor, smooth, sharpen, or otherwise modify the subject in any way. Only the background color changes.";
+  "Change the solid white background to solid pure black (RGB 0,0,0). The subject MUST stay in exactly the same position and at the same size, with unchanged colors and shadows — only the background color changes.";
 
 const STYLIZE_TIMEOUT_MS = 90_000;
+const BLACK_BG_MAX_ATTEMPTS = 4;
 const MAX_EDGE_PX = 800;
 
 /**
@@ -82,9 +83,57 @@ interface ORChatResponse {
 }
 
 /**
+ * Black-background pass with no-op detection + retry. Returns a black pass
+ * whose pixels actually differ from the white pass (i.e. the model performed
+ * the edit, not echoed the input). Throws if the model no-ops every attempt.
+ */
+async function generateBlackPass(
+  whiteBuffer: Buffer,
+  whiteMimeType: string,
+): Promise<{ buffer: Buffer; mimeType: string }> {
+  for (let attempt = 1; attempt <= BLACK_BG_MAX_ATTEMPTS; attempt++) {
+    const res = await generateSolidBackground(whiteBuffer, whiteMimeType, BLACK_BG_PROMPT);
+    const noop = await imagesAlmostEqual(whiteBuffer, res.buffer);
+    if (!noop) return res;
+    const retrying = attempt < BLACK_BG_MAX_ATTEMPTS;
+    console.warn(
+      `[stylize] black-bg pass returned input unchanged (attempt ${attempt}/${BLACK_BG_MAX_ATTEMPTS})${retrying ? "; retrying…" : ""}`,
+    );
+  }
+  throw new Error(
+    `Black-background pass failed: model returned input unchanged after ${BLACK_BG_MAX_ATTEMPTS} attempts.`,
+  );
+}
+
+/**
+ * Cheap near-identity check: downscale both images to 64×64 grayscale and
+ * compute mean absolute difference. A genuine white→black edit differs by
+ * ~50–130 (background flips 255→0); a no-op echo differs by ~0–3. Threshold 6
+ * cleanly separates the two cases.
+ */
+async function imagesAlmostEqual(a: Buffer, b: Buffer, threshold = 6): Promise<boolean> {
+  const SIZE = 64;
+  const [ra, rb] = await Promise.all([
+    sharp(a, { failOn: "none" }).removeAlpha().resize(SIZE, SIZE, { fit: "fill" }).raw().toBuffer(),
+    sharp(b, { failOn: "none" }).removeAlpha().resize(SIZE, SIZE, { fit: "fill" }).raw().toBuffer(),
+  ]);
+  const n = Math.min(ra.length, rb.length);
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += Math.abs(ra[i] - rb[i]);
+  return sum / n < threshold;
+}
+
+/**
  * Orchestrate the full pipeline. Caller is expected to have already consulted
  * the species-level cache (src/lib/discoveries.ts#getStylizedPathForSpecies)
  * and only invoke this on a miss.
+ *
+ * The black-background pass is retried because some image models (notably the
+ * "lite" Nano Banana) intermittently no-op the edit — they echo the white-bg
+ * input unchanged. That yields zero alpha separation and a fully-opaque
+ * (white-square) matte. We detect a no-op by comparing the black pass to the
+ * white pass (a real black pass differs massively in the background) and
+ * retry up to BLACK_BG_MAX_ATTEMPTS times.
  */
 export async function stylizePortrait(
   originalImage: Buffer,
@@ -96,11 +145,7 @@ export async function stylizePortrait(
     mimeType,
     WHITE_BG_PROMPT(scientificName),
   );
-  const blackBuf = await generateSolidBackground(
-    whiteBuf.buffer,
-    whiteBuf.mimeType,
-    BLACK_BG_PROMPT,
-  );
+  const blackBuf = await generateBlackPass(whiteBuf.buffer, whiteBuf.mimeType);
   const webpBuf = await triangulationMatte(
     whiteBuf.buffer,
     blackBuf.buffer,
@@ -118,7 +163,7 @@ export async function generateSolidBackground(
   mimeType: string,
   prompt: string,
 ): Promise<{ buffer: Buffer; mimeType: string }> {
-  const { baseURL, apiKey, modelId, headers } = getProviderConfig();
+  const { baseURL, apiKey, imageModelId, headers } = getProviderConfig();
   const dataUrl = `data:${mimeType};base64,${inputImage.toString("base64")}`;
 
   const controller = new AbortController();
@@ -135,7 +180,7 @@ export async function generateSolidBackground(
         ...headers,
       },
       body: JSON.stringify({
-        model: modelId,
+        model: imageModelId,
         messages: [
           {
             role: "user",

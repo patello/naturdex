@@ -7,8 +7,11 @@
  * to STYLIZED_DIR, and writes `discoveries.stylized_image_path` so the
  * collection card swaps to the new portrait on next page load.
  *
- *   tsx scripts/stylize-bench.ts                       # Brunört
- *   tsx scripts/stylize-bench.ts "Vaccinium myrtillus" # Blåbär
+ *   tsx scripts/stylize-bench.ts                       # Brunört (by scientific name)
+ *   tsx scripts/stylize-bench.ts "Vaccinium myrtillus" # Blåbär (by scientific name)
+ *   tsx scripts/stylize-bench.ts --id=V-NORMAL         # target a specific species_id
+ *                                                     # (needed when several species
+ *                                                     #  share a scientific name)
  */
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -22,7 +25,18 @@ import {
 import { db } from "../src/lib/db";
 import { setStylizedPathForSpecies } from "../src/lib/discoveries";
 
-const SCIENTIFIC_NAME = process.argv[2] ?? "Prunella vulgaris";
+const DEFAULT_SCIENTIFIC_NAME = "Prunella vulgaris";
+
+function parseArgs(argv: string[]): { scientificName: string; speciesId?: string } {
+  let scientificName = DEFAULT_SCIENTIFIC_NAME;
+  let speciesId: string | undefined;
+  for (const a of argv) {
+    if (a.startsWith("--id=")) speciesId = a.slice("--id=".length);
+    else if (a.startsWith("--name=")) scientificName = a.slice("--name=".length);
+    else scientificName = a;
+  }
+  return { scientificName, speciesId };
+}
 
 async function loadEnvLocal() {
   const envPath = path.resolve(process.cwd(), ".env.local");
@@ -47,19 +61,31 @@ interface TargetRow {
   name: string;
 }
 
-function lookupTarget(scientificName: string): TargetRow {
-  const row = db
-    .prepare(
-      `SELECT d.id AS discovery_id, d.species_id, d.observed_image_path,
-              d.stylized_image_path, s.scientific_name, s.name
-         FROM discoveries d
-         JOIN species s ON d.species_id = s.id
-        WHERE LOWER(s.scientific_name) = LOWER(?)`,
-    )
-    .get(scientificName) as TargetRow | undefined;
+function lookupTarget(scientificName: string, speciesId?: string): TargetRow {
+  const row = (speciesId
+    ? db
+        .prepare(
+          `SELECT d.id AS discovery_id, d.species_id, d.observed_image_path,
+                  d.stylized_image_path, s.scientific_name, s.name
+             FROM discoveries d
+             JOIN species s ON d.species_id = s.id
+            WHERE d.species_id = ?`,
+        )
+        .get(speciesId)
+    : db
+        .prepare(
+          `SELECT d.id AS discovery_id, d.species_id, d.observed_image_path,
+                  d.stylized_image_path, s.scientific_name, s.name
+             FROM discoveries d
+             JOIN species s ON d.species_id = s.id
+            WHERE LOWER(s.scientific_name) = LOWER(?)`,
+        )
+        .get(scientificName)) as TargetRow | undefined;
   if (!row) {
     throw new Error(
-      `No discovery found for scientific name "${scientificName}".`,
+      speciesId
+        ? `No discovery found for species_id "${speciesId}".`
+        : `No discovery found for scientific name "${scientificName}".`,
     );
   }
   return row;
@@ -80,7 +106,8 @@ function fmtMs(ms: number): string {
 async function main() {
   await loadEnvLocal();
 
-  const target = lookupTarget(SCIENTIFIC_NAME);
+  const { scientificName, speciesId } = parseArgs(process.argv.slice(2));
+  const target = lookupTarget(scientificName, speciesId);
   console.log("\n=== Stylize bench ===");
   console.log(`Species:     ${target.name} (${target.scientific_name})`);
   console.log(`species_id:  ${target.species_id}`);
@@ -91,7 +118,7 @@ async function main() {
   const input = await fs.readFile(absPath);
   console.log(`Input file:  ${absPath}`);
   console.log(`Input size:  ${(input.length / 1024).toFixed(1)} KiB`);
-  console.log(`Model:       ${process.env.OPENAI_MODEL ?? "(unset)"}`);
+  console.log(`Model:       ${process.env.OPENAI_IMAGE_MODEL ?? process.env.OPENAI_MODEL ?? "(unset)"}`);
   console.log("");
 
   const tStart = performance.now();

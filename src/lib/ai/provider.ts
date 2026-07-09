@@ -27,7 +27,14 @@ function requireEnv(name: string): string {
 export interface ProviderConfig {
   baseURL: string;
   apiKey: string;
+  /** Primary multimodal text/vision model — used for structured identify. */
   modelId: string;
+  /**
+   * Image-editing model — used for the stylized-portrait pipeline. Defaults to
+   * `modelId` so a single-model config (e.g. the non-lite image model that can
+   * do both identify and image edit) still works without a second variable.
+   */
+  imageModelId: string;
   headers: Record<string, string>;
 }
 
@@ -40,13 +47,14 @@ export function getProviderConfig(): ProviderConfig {
   const baseURL = requireEnv("OPENAI_BASE_URL");
   const apiKey = requireEnv("OPENAI_API_KEY");
   const modelId = process.env.OPENAI_MODEL ?? "google/gemini-2.0-flash-exp:free";
+  const imageModelId = process.env.OPENAI_IMAGE_MODEL ?? modelId;
 
   // OpenRouter attribution headers (ignored by other providers).
   const headers: Record<string, string> = {};
   if (process.env.APP_URL) headers["HTTP-Referer"] = process.env.APP_URL;
   if (process.env.APP_NAME) headers["X-Title"] = process.env.APP_NAME;
 
-  return { baseURL, apiKey, modelId, headers };
+  return { baseURL, apiKey, modelId, imageModelId, headers };
 }
 
 export function getModel() {
