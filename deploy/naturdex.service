@@ -8,6 +8,9 @@ User=root
 WorkingDirectory=/root/naturdex
 EnvironmentFile=/root/naturdex/.env.local
 Environment=NODE_ENV=production
+# Fail fast if the production build is missing or incomplete instead of
+# cycling Restart=on-failure against a half-written .next directory.
+ExecStartPre=/bin/bash -c 'test -f /root/naturdex/.next/BUILD_ID || { echo "naturdex: .next/BUILD_ID missing — run \"npm run build\" before starting"; exit 1; }'
 ExecStart=/usr/bin/npm run start
 Restart=on-failure
 RestartSec=5

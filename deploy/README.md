@@ -44,5 +44,14 @@ sudo systemctl restart naturdex
 ## Operations
 
 - View logs: `journalctl -u naturdex -f`
-- Rebuild after deploy: `npm run build && sudo systemctl restart naturdex`
+- Deploy (build + reload unit + restart): `sudo ./deploy/deploy.sh`
 - Re-seed DB: `npm run seed` (idempotent)
+
+### Why the service fails fast on a missing build
+
+`naturdex.service` declares an `ExecStartPre` guard that checks for
+`.next/BUILD_ID` before `next start` is allowed to run. Next writes that file
+last, so its absence means the build was interrupted or is half-written.
+Without the guard, the service would loop `Restart=on-failure` forever against
+a broken `.next` directory (as happened on 2026-07-11). Run `npm run build` —
+or just `sudo ./deploy/deploy.sh`, which does it for you — then restart.
