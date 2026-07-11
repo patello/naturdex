@@ -27,9 +27,7 @@ export interface SpeciesSheetProps {
   isNewSpecies?: boolean;
   /** reveal mode: existing species re-photographed. */
   reObserved?: boolean;
-  /** reveal mode: keep the discovery. */
-  onSave?: () => void;
-  /** reveal mode: discard the discovery (also wired to the back button). */
+  /** reveal mode: discard the discovery (undo the scan). */
   onDiscard?: () => void;
   /** view mode: delete the discovery from the collection. */
   onDelete?: (discoveryId: string) => void;
@@ -41,7 +39,6 @@ export function SpeciesSheet({
   onClose,
   isNewSpecies,
   reObserved,
-  onSave,
   onDiscard,
   onDelete,
 }: SpeciesSheetProps) {
@@ -294,10 +291,10 @@ export function SpeciesSheet({
                     </button>
                     <button
                       type="button"
-                      onClick={onSave}
+                      onClick={onClose}
                       className="flex-1 rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-700"
                     >
-                      Spara i samlingen
+                      Stäng
                     </button>
                   </div>
                 ) : (

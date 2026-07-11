@@ -115,7 +115,7 @@ export function ScannerView() {
     setStatus("idle");
   }
 
-  function handleSave() {
+  function handleClose() {
     router.push("/");
   }
 
@@ -146,8 +146,7 @@ export function ScannerView() {
           mode="reveal"
           isNewSpecies={result.discovery.isNewSpecies}
           reObserved={result.discovery.reObserved}
-          onClose={handleDiscard}
-          onSave={handleSave}
+          onClose={handleClose}
           onDiscard={handleDiscard}
         />
       )}
