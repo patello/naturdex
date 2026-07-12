@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
 import type { SpeciesLookupResult } from "@/lib/species/lookup";
-import type { SpeciesExtraction } from "@/lib/schemas/extraction";
+import type {
+  SpeciesIdentification,
+  SpeciesText,
+} from "@/lib/schemas/extraction";
 
 const insertSpecies = db.prepare(`
   INSERT INTO species
-    (id, name, scientific_name, category, rarity_tier, description, history, distribution, fun_fact, tags)
+    (id, name, scientific_name, category, rarity_tier, description, history, distribution, fun_fact, tags, text_status)
   VALUES
-    (@id, @name, @scientific_name, @category, @rarity_tier, @description, @history, @distribution, @fun_fact, @tags)
+    (@id, @name, @scientific_name, @category, @rarity_tier, @description, @history, @distribution, @fun_fact, @tags, @text_status)
   ON CONFLICT(id) DO NOTHING
 `);
 
@@ -31,8 +34,17 @@ const updateStylizedImage = db.prepare(`
   UPDATE discoveries SET stylized_image_path = ? WHERE species_id = ?
 `);
 
+const selectSpeciesById = db.prepare(`
+  SELECT id, name, scientific_name, category, rarity_tier, description, history,
+         distribution, fun_fact, tags, text_status
+  FROM species
+  WHERE id = ?
+`);
+
 export interface CreateDiscoveryInput {
-  extraction: SpeciesExtraction;
+  identification: SpeciesIdentification;
+  /** Null when text generation was skipped (existing species) or failed (new species, placeholder). */
+  speciesText: SpeciesText | null;
   lookup: SpeciesLookupResult;
   observedImageUrl: string;
   latitude?: number | null;
@@ -51,26 +63,32 @@ export interface CreatedDiscovery {
 /**
  * Insert (or update) a discovery row. MVP always uses stage_name = NULL and
  * form_name = 'Normal' — see ROADMAP.md §1 for the deferred stage/form work.
+ *
+ * For genuinely new species (lookup.isNew), the species row is inserted with
+ * either the LLM-generated text (text_status='complete') or placeholder
+ * empty strings (text_status='pending') when text generation failed.
  */
 export function createDiscovery(input: CreateDiscoveryInput): CreatedDiscovery {
-  const { extraction, lookup, observedImageUrl } = input;
+  const { identification, speciesText, lookup, observedImageUrl } = input;
   const latitude = input.latitude ?? null;
   const longitude = input.longitude ?? null;
 
   return db.transaction((): CreatedDiscovery => {
     let isNewSpecies = false;
     if (lookup.isNew) {
+      const hasText = speciesText !== null;
       const result = insertSpecies.run({
         id: lookup.id,
-        name: extraction.name,
-        scientific_name: extraction.scientificName,
-        category: extraction.category,
-        rarity_tier: extraction.rarityTier,
-        description: extraction.description,
-        history: extraction.history,
-        distribution: extraction.distribution,
-        fun_fact: extraction.funFact,
-        tags: JSON.stringify(extraction.tags),
+        name: identification.name,
+        scientific_name: identification.scientificName,
+        category: identification.category,
+        rarity_tier: identification.rarityTier,
+        description: speciesText?.description ?? "",
+        history: speciesText?.history ?? null,
+        distribution: speciesText?.distribution ?? null,
+        fun_fact: speciesText?.funFact ?? "",
+        tags: JSON.stringify(speciesText?.tags ?? []),
+        text_status: hasText ? "complete" : "pending",
       });
       isNewSpecies = result.changes > 0;
     }
@@ -94,6 +112,66 @@ export function createDiscovery(input: CreateDiscoveryInput): CreatedDiscovery {
       observedAt: row.observed_at,
     };
   })();
+}
+
+/**
+ * Fetch the authoritative species row from the DB. The route layer uses this
+ * to build the response payload so the source of truth is always the stored
+ * row — regardless of whether text came from the seed, the LLM, or a
+ * pending placeholder.
+ */
+export function getSpeciesRecord(speciesId: string): SpeciesRecord | null {
+  const row = selectSpeciesById.get(speciesId) as SpeciesDbRow | undefined;
+  if (!row) return null;
+
+  let tags: string[] = [];
+  try {
+    tags = JSON.parse(row.tags) as string[];
+  } catch {
+    tags = [];
+  }
+
+  return {
+    id: row.id,
+    name: row.name,
+    scientificName: row.scientific_name,
+    category: row.category,
+    rarityTier: row.rarity_tier,
+    description: row.description,
+    distribution: row.distribution,
+    history: row.history,
+    funFact: row.fun_fact,
+    tags,
+    textStatus: row.text_status,
+  };
+}
+
+interface SpeciesDbRow {
+  id: string;
+  name: string;
+  scientific_name: string;
+  category: string;
+  rarity_tier: string;
+  description: string;
+  history: string | null;
+  distribution: string | null;
+  fun_fact: string;
+  tags: string;
+  text_status: string;
+}
+
+export interface SpeciesRecord {
+  id: string;
+  name: string;
+  scientificName: string;
+  category: string;
+  rarityTier: string;
+  description: string;
+  distribution: string | null;
+  history: string | null;
+  funFact: string;
+  tags: string[];
+  textStatus: string;
 }
 
 /**

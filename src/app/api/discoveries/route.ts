@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { saveUploadedImage, validateImage } from "@/lib/upload";
 import { identifySpeciesFromImage } from "@/lib/ai/identify";
+import { generateSpeciesText } from "@/lib/ai/species-text";
 import { stylizePortrait } from "@/lib/ai/stylize";
 import { resolveSpeciesId } from "@/lib/species/lookup";
 import {
   createDiscovery,
+  getSpeciesRecord,
   getStylizedPathForSpecies,
   setStylizedPathForSpecies,
 } from "@/lib/discoveries";
@@ -35,8 +37,14 @@ function parseCoord(value: FormDataEntryValue | null): number | null {
 }
 
 /**
- * Observation pipeline orchestrator:
- *   upload → LLM identify → species ID lookup → DB insert.
+ * Observation pipeline orchestrator (two-step identification):
+ *   upload → LLM identify → species ID lookup → [text gen if new] → DB insert → stylization
+ *
+ * Stage 1 (identify): vision LLM sees the photo, returns taxonomic ID only.
+ * Stage 2 (resolve): deterministic backend ID lookup.
+ * Stage 3 (text): separate LLM turn WITHOUT the photo — generates canonical
+ *   field-guide prose. Skipped when the species already exists in the DB
+ *   (seed match or prior auto-ID), since stored text is authoritative.
  *
  * Idempotent on (species_id, stage_name, form_name); re-photographing the
  * same species in MVP just refreshes the observed image and coords.
@@ -77,14 +85,35 @@ export async function POST(req: Request) {
   }
 
   try {
-    const extraction = await identifySpeciesFromImage(uploaded.optimizedBuffer, uploaded.mimeType);
-    const lookup = resolveSpeciesId(
-      extraction.scientificName,
-      extraction.category,
-      extraction.isConfident,
+    const identification = await identifySpeciesFromImage(
+      uploaded.optimizedBuffer,
+      uploaded.mimeType,
     );
+    const lookup = resolveSpeciesId(
+      identification.scientificName,
+      identification.category,
+      identification.isConfident,
+    );
+
+    let speciesText = null;
+    let textError: string | null = null;
+    if (lookup.isNew) {
+      try {
+        speciesText = await generateSpeciesText({
+          name: identification.name,
+          scientificName: identification.scientificName,
+          category: identification.category,
+          rarityTier: identification.rarityTier,
+        });
+      } catch (err) {
+        textError =
+          err instanceof Error ? err.message : "Text generation failed.";
+      }
+    }
+
     const discovery = createDiscovery({
-      extraction,
+      identification,
+      speciesText,
       lookup,
       observedImageUrl: uploaded.publicUrl,
       latitude,
@@ -93,25 +122,16 @@ export async function POST(req: Request) {
 
     const stylized = await runStylization(
       lookup.id,
-      extraction.scientificName,
+      identification.scientificName,
       uploaded.optimizedBuffer,
       uploaded.mimeType,
     );
 
+    const speciesRecord = getSpeciesRecord(lookup.id);
+
     return NextResponse.json({
       discovery,
-      species: {
-        id: lookup.id,
-        name: extraction.name,
-        scientificName: extraction.scientificName,
-        category: extraction.category,
-        rarityTier: extraction.rarityTier,
-        description: extraction.description,
-        distribution: extraction.distribution,
-        history: extraction.history,
-        funFact: extraction.funFact,
-        tags: extraction.tags,
-      },
+      species: speciesRecord,
       image: {
         url: uploaded.publicUrl,
         mimeType: uploaded.mimeType,
@@ -119,6 +139,11 @@ export async function POST(req: Request) {
       },
       stylized,
       idResolution: lookup,
+      textGeneration: {
+        ran: lookup.isNew,
+        status: speciesRecord?.textStatus ?? "unknown",
+        error: textError,
+      },
       model: process.env.OPENAI_MODEL ?? "(unset)",
     });
   } catch (err) {

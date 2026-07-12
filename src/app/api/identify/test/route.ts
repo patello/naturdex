@@ -16,9 +16,10 @@ const ALLOWED_MIME = new Set([
 /**
  * Phase 2 validation endpoint.
  *
- * Runs the full LLM identify pipeline against the configured provider and
- * resolves the species ID — but performs NO database writes. Use this to
- * confirm env config, schema validation, and provider connectivity.
+ * Runs ONLY stage 1 of the two-step identification pipeline (the vision LLM
+ * ID turn) against the configured provider and resolves the species ID. No
+ * text generation, no DB writes. Use this to confirm env config, schema
+ * validation, and provider connectivity.
  *
  * Usage:
  *   curl -F 'image=@/path/to/photo.jpg' http://localhost:3000/api/identify/test
@@ -51,17 +52,17 @@ export async function POST(req: Request) {
   const buffer = Buffer.from(await file.arrayBuffer());
 
   try {
-    const extraction = await identifySpeciesFromImage(buffer, file.type);
+    const identification = await identifySpeciesFromImage(buffer, file.type);
     const lookup = resolveSpeciesId(
-      extraction.scientificName,
-      extraction.category,
-      extraction.isConfident,
+      identification.scientificName,
+      identification.category,
+      identification.isConfident,
     );
 
     return NextResponse.json({
-      note: "Phase 2 validation endpoint — no DB writes performed.",
+      note: "Phase 2 validation endpoint — stage 1 (ID) only, no text gen, no DB writes.",
       model: process.env.OPENAI_MODEL ?? "(unset)",
-      extraction,
+      identification,
       idResolution: lookup,
     });
   } catch (err) {

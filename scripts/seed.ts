@@ -4,8 +4,8 @@ import seedData from "../src/lib/data/seed-species.json";
 type SeedEntry = (typeof seedData)[number];
 
 const insertSpecies = db.prepare(`
-  INSERT INTO species (id, name, scientific_name, category, rarity_tier, description, history, distribution, fun_fact, tags)
-  VALUES (@id, @name, @scientific_name, @category, @rarity_tier, @description, @history, @distribution, @fun_fact, @tags)
+  INSERT INTO species (id, name, scientific_name, category, rarity_tier, description, history, distribution, fun_fact, tags, text_status)
+  VALUES (@id, @name, @scientific_name, @category, @rarity_tier, @description, @history, @distribution, @fun_fact, @tags, 'complete')
   ON CONFLICT(id) DO UPDATE SET
     name = @name,
     scientific_name = @scientific_name,
@@ -15,7 +15,8 @@ const insertSpecies = db.prepare(`
     history = @history,
     distribution = @distribution,
     fun_fact = @fun_fact,
-    tags = @tags
+    tags = @tags,
+    text_status = 'complete'
 `);
 
 const insertStage = db.prepare(`

@@ -1,17 +1,22 @@
 import { z } from "zod";
 
 /**
- * MVP field guide extraction schema.
+ * Two-stage extraction schemas (split from the original combined schema).
+ *
+ * Stage 1 — Identification: vision LLM sees the photo and returns only the
+ * taxonomic identifiers. No prose, no tags. Keeping the photo out of the
+ * text-generation turn is what prevents image-referencing prose like
+ * "den här bilden visar...".
+ *
+ * Stage 2 — Text: a separate LLM turn (no image) writes canonical field-guide
+ * prose for the species. Run only when the species is genuinely new to the DB
+ * (see discoveries route orchestration).
  *
  * NOTE: stage/form fields are intentionally absent in MVP — see ROADMAP.md §1.
- * When stages/forms are re-enabled, add the following nullable fields back:
- *   detectedStage, detectedForm, allPossibleStages, allPossibleForms
- * (see designspec.md §3 for the canonical future schema).
- *
  * The `id` field is NEVER returned by the LLM — the backend resolves it
  * deterministically via src/lib/species/lookup.ts.
  */
-export const SpeciesExtractionSchema = z.object({
+export const SpeciesIdentificationSchema = z.object({
   name: z
     .string()
     .describe(
@@ -37,15 +42,13 @@ export const SpeciesExtractionSchema = z.object({
     .describe(
       "Rarity classification in Sweden based on natural abundance. 'Elusive' is a cosmetic tier for novelty.",
     ),
-  tags: z
-    .array(z.string())
-    .describe(
-      "3 to 5 classification tags starting with '#', e.g. #skogslevande, #predator, #giftig, #kulturlandskap, #nattaktiv, #fridlyst, #invasiv.",
-    ),
+});
+
+export const SpeciesTextSchema = z.object({
   description: z
     .string()
     .describe(
-      "Professional yet engaging summary of the species' physical traits, behaviors, and lifecycle. Swedish, max 4 sentences.",
+      "Professional yet engaging summary of the species' physical traits, behaviors, and lifecycle. Swedish, max 4 sentences. Canonical field-guide prose — never reference a specific photo or observation.",
     ),
   distribution: z
     .string()
@@ -62,6 +65,12 @@ export const SpeciesExtractionSchema = z.object({
     .describe(
       "An ultra-specific, interesting evolutionary mechanism, behavior, or pop-culture fact. Swedish, max 2 sentences.",
     ),
+  tags: z
+    .array(z.string())
+    .describe(
+      "3 to 5 classification tags starting with '#', e.g. #skogslevande, #predator, #giftig, #kulturlandskap, #nattaktiv, #fridlyst, #invasiv.",
+    ),
 });
 
-export type SpeciesExtraction = z.infer<typeof SpeciesExtractionSchema>;
+export type SpeciesIdentification = z.infer<typeof SpeciesIdentificationSchema>;
+export type SpeciesText = z.infer<typeof SpeciesTextSchema>;

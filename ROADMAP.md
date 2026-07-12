@@ -33,8 +33,28 @@ Re-enable evolutionary development stages and biological form variations across 
 ### 5. Background Queue for Stylization
 Move stylized-portrait generation out of the synchronous `POST /api/discoveries` request path. First-encounter observations currently block for ~20–25 s while two LLM image-edit calls + matte computation run. The cache makes re-observations free, but the first encounter is painful on a mobile upload. Options: in-process worker thread, persisted job table polled by the client, or an external queue.
 
-### 6. Cost / Latency Audit
+### 6. Manual Retry for Pending Species Text
+When the text-generation LLM turn fails for a new (AUTO-ID) species, `createDiscovery` inserts the species row with placeholder empty strings and `text_status='pending'`. There is no automatic background retry. Add a client-side "regenerera text" affordance on the `DetailSheet` (visible only when `textStatus === 'pending'`) that calls a new `POST /api/species/[id]/regenerate-text` route. That route should run `generateSpeciesText()` against the stored `name`/`scientificName`/`category`/`rarityTier` and `UPDATE` the row + flip `text_status` to `'complete'` on success. Note: re-photographing the same species will NOT auto-retry text gen (resolveSpeciesId returns `isNew=false`), so this explicit affordance is the only recovery path.
+
+### 7. Cost / Latency Audit
 Per-species stylization costs ~$0.14 (two `google/gemini-3.1-flash-image` calls on OpenRouter, observed ~$0.07 each) and ~20–25 s wall time. Track before wider rollout.
+
+### 8. Review ID Resolution Strategy — Unconfident Identifications Entering the DB
+The current `resolveSpeciesId` (`src/lib/species/lookup.ts`) has two ID paths:
+1. **Stable seed ID** (e.g. `I-001`) — returned when `isConfident=true` AND the scientific name matches a seed entry in `seed-species.json`.
+2. **Auto-ID** (`[CAT]-AUTO-[NNN]`, e.g. `B-AUTO-003`) — minted for everything else: unconfident identifications, confident ones that don't match any seed species, and any new scientific name the DB hasn't seen before.
+
+**Concern:** when the LLM returns `isConfident=false`, we still persist a new `species` row (with auto-ID, placeholder text, tags, etc.) and a `discoveries` row. Unconfident guesses — which may be wrong — become first-class entries in the catalog, indistinguishable from confident ones in the UI. Re-photographing the same (misidentified) scientific name later returns the existing row (`isNew=false`) and skips text gen entirely, so a bad ID is sticky.
+
+**Open questions to resolve before redesign:**
+- Should unconfident identifications be persisted at all, or held in a separate "pending review" state (in-memory or a `pending_discoveries` table) until re-confirmed?
+- Should the user be prompted to confirm/reject an unconfident ID before it enters the DB?
+- Should `isConfident` be surfaced in the UI (badge, caveat text) even when the row is kept?
+- Should auto-ID species be visually distinguished from seed species in the catalog?
+- Should re-photographing an unconfident species trigger a re-identification (rather than silently reusing the stored ID)?
+- Is the binary `isConfident` flag enough, or should the LLM return a confidence score / shortlist of alternatives?
+
+This is a design review item — no implementation until the approach is agreed.
 
 ---
 

@@ -22,10 +22,11 @@ export interface IdentificationResult {
     category: string;
     rarityTier: string;
     description: string;
-    distribution: string;
-    history: string;
+    distribution: string | null;
+    history: string | null;
     funFact: string;
     tags: string[];
+    textStatus?: string;
   };
   image: { url: string; mimeType: string; size: number };
   stylized?: { ok: boolean; url: string | null; error?: string };

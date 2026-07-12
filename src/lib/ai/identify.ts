@@ -1,10 +1,13 @@
 import { generateText, NoObjectGeneratedError, Output } from "ai";
 import { getModel } from "./provider";
-import { SpeciesExtractionSchema, type SpeciesExtraction } from "@/lib/schemas/extraction";
+import {
+  SpeciesIdentificationSchema,
+  type SpeciesIdentification,
+} from "@/lib/schemas/extraction";
 
-const SYSTEM_PROMPT = `Du är en professionell svensk fältbiolog och fältguide-berättare.
+const SYSTEM_PROMPT = `Du är en professionell svensk fältbiolog.
 
-Given a photo, identify the species and return structured data. ONLY consider animals and plants that occur in Sweden — restrict all candidates to Swedish fauna and flora (native, naturalized, cultivated, or kept as pets/houseplants, e.g. potted plants, garden species, livestock). ALL free-text fields (description, distribution, history, funFact) MUST be written in Swedish.
+Given a photo, identify the species and return ONLY the taxonomic identification fields. Do NOT write any descriptive prose — a separate process handles field-guide text. ONLY consider animals and plants that occur in Sweden — restrict all candidates to Swedish fauna and flora (native, naturalized, cultivated, or kept as pets/houseplants, e.g. potted plants, garden species, livestock).
 
 Rules:
 - Only consider species known to occur in Sweden (wild, cultivated, or domestic). If the organism in the photo is not found in Sweden, still give your best guess but set isConfident=false.
@@ -14,8 +17,6 @@ Rules:
 - Pick exactly one category code:
     I = insekter, V = växter/blommor, T = träd/buskar, S = svampar/lavar,
     B = fåglar, D = däggdjur, G = groddjur/kräldjur, F = fiskar/vattendjur.
-- Provide 3 to 5 tags as hashtags (#skogslevande, #predator, #giftig, #kulturlandskap, #nattaktiv, #fridlyst, #invasiv, etc.).
-- Keep description ≤4 sentences, distribution ≤2, history ≤3, funFact ≤2 — all in Swedish.
 - If the photo is not of a living organism (or is too blurry to identify), still return your best guess and set isConfident=false.
 
 MVP scope: this app does not track lifecycle stages or biological forms. Do not include any stage/form fields in your response.`;
@@ -25,13 +26,19 @@ export interface IdentifyOptions {
 }
 
 /**
- * Run the multimodal LLM against an in-memory image buffer and return the
- * validated SpeciesExtraction. Throws on schema failure or network error.
+ * Stage 1 of the two-step identification pipeline. Runs the multimodal LLM
+ * against an in-memory image buffer and returns ONLY the taxonomic
+ * identification (name, scientificName, category, rarityTier, isConfident).
+ *
+ * Descriptive prose is generated separately by generateSpeciesText() so the
+ * photo is never in the text-generation turn — this prevents image-referencing
+ * prose like "den här bilden visar...". Throws on schema failure or network
+ * error.
  */
 export async function identifySpeciesFromImage(
   image: Buffer,
   mimeType: string,
-): Promise<SpeciesExtraction> {
+): Promise<SpeciesIdentification> {
   let result;
   try {
     result = await generateText({
@@ -41,12 +48,12 @@ export async function identifySpeciesFromImage(
         {
           role: "user",
           content: [
-            { type: "text", text: "Identifiera denna art och fyll i artdata." },
+            { type: "text", text: "Identifiera denna art." },
             { type: "file", mediaType: mimeType, data: image },
           ],
         },
       ],
-      output: Output.object({ schema: SpeciesExtractionSchema }),
+      output: Output.object({ schema: SpeciesIdentificationSchema }),
     });
   } catch (err) {
     if (err instanceof NoObjectGeneratedError) {

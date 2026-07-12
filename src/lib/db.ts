@@ -59,7 +59,23 @@ function createDb(): Database.Database {
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
   db.exec(SCHEMA_SQL);
+  migrate(db);
   return db;
+}
+
+/**
+ * Lightweight additive migrations. Each step is idempotent and guarded so it
+ * only runs if the column/table is missing. The text_status column tracks
+ * whether species prose has been generated successfully ('complete') or is
+ * awaiting a manual retry ('pending' — see ROADMAP.md).
+ */
+function migrate(db: Database.Database): void {
+  const speciesCols = db.pragma("table_info(species)") as { name: string }[];
+  if (!speciesCols.some((c) => c.name === "text_status")) {
+    db.exec(
+      "ALTER TABLE species ADD COLUMN text_status TEXT NOT NULL DEFAULT 'complete'",
+    );
+  }
 }
 
 export const db = globalForDb.__naturdex_db ?? createDb();
